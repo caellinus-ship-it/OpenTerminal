@@ -19,7 +19,12 @@ export function GlobalOrderBookPanel() {
   const { data, isLoading } = useQuery({
     queryKey: ["bookSummary", asset, symbols],
     queryFn: () => (asset === "crypto" ? api.cxBookSummary(symbols) : api.eqBookSummary(symbols)),
-    refetchInterval: asset === "crypto" ? 3000 : 5000,
+    // Each crypto refetch fans out to one Coinbase order-book call PER COIN
+    // server-side, so this interval multiplies by the watchlist length (36 by
+    // default). At the old 3s it sustained ~12 req/s against Coinbase for a
+    // panel that's a spread overview, not an execution surface. Kept just
+    // above the server's cache TTL so consecutive polls hit cache.
+    refetchInterval: asset === "crypto" ? 6000 : 5000,
     enabled: symbols.length > 0,
   });
 

@@ -144,4 +144,6 @@ def book_summary(symbols: list[str]) -> dict:
         return {"rows": [r for r in rows if r], "source": "coinbase",
                 "freshness": Freshness.LIVE.value}
 
-    return memory.cached(key, 3, produce)
+    # TTL sits just under the panel's 6s poll so consecutive polls hit cache
+    # instead of re-fanning out one Coinbase call per coin in the watchlist.
+    return memory.cached(key, 5, produce)
