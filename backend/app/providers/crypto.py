@@ -38,6 +38,11 @@ def get_quote(symbol: str) -> Quote:
             t = tk.json()
             st = c.get(f"{_BASE}/products/{product}/stats"); st.raise_for_status()
             s = st.json()
+        if "price" not in t:
+            # Coinbase 200s an error payload (e.g. {"message": "..."}) for a bad/
+            # delisted product instead of a real ticker — fail with a clear message
+            # rather than a bare KeyError, so the TTL cache can fall back to stale.
+            raise RuntimeError(t.get("message") or f"no ticker for {product}")
         price = float(t["price"])
         open_ = float(s.get("open", 0)) or None
         change = (price - open_) if open_ else None
@@ -80,23 +85,28 @@ def get_bars(symbol: str, interval: str = "1h") -> BarSet:
 
 def get_orderbook(symbol: str, level: int = 2) -> dict:
     product = _product(symbol)
-    with httpx.Client(timeout=6.0) as c:
-        r = c.get(f"{_BASE}/products/{product}/book", params={"level": level})
-        r.raise_for_status()
-        b = r.json()
-    bids = [[float(p), float(s)] for p, s, *_ in b.get("bids", [])][:30]
-    asks = [[float(p), float(s)] for p, s, *_ in b.get("asks", [])][:30]
-    best_bid = bids[0][0] if bids else None
-    best_ask = asks[0][0] if asks else None
-    spread = (best_ask - best_bid) if (best_bid and best_ask) else None
-    return {
-        "symbol": product, "bids": bids, "asks": asks,
-        "best_bid": best_bid, "best_ask": best_ask, "spread": spread,
-        "spread_pct": round(spread / best_bid * 100, 4) if (spread and best_bid) else None,
-        "bid_depth": round(sum(s for _, s in bids), 4),
-        "ask_depth": round(sum(s for _, s in asks), 4),
-        "source": "coinbase", "freshness": Freshness.LIVE.value,
-    }
+    key = f"cx:book:{product}:{level}"
+
+    def produce() -> dict:
+        with httpx.Client(timeout=6.0) as c:
+            r = c.get(f"{_BASE}/products/{product}/book", params={"level": level})
+            r.raise_for_status()
+            b = r.json()
+        bids = [[float(p), float(s)] for p, s, *_ in b.get("bids", [])][:30]
+        asks = [[float(p), float(s)] for p, s, *_ in b.get("asks", [])][:30]
+        best_bid = bids[0][0] if bids else None
+        best_ask = asks[0][0] if asks else None
+        spread = (best_ask - best_bid) if (best_bid and best_ask) else None
+        return {
+            "symbol": product, "bids": bids, "asks": asks,
+            "best_bid": best_bid, "best_ask": best_ask, "spread": spread,
+            "spread_pct": round(spread / best_bid * 100, 4) if (spread and best_bid) else None,
+            "bid_depth": round(sum(s for _, s in bids), 4),
+            "ask_depth": round(sum(s for _, s in asks), 4),
+            "source": "coinbase", "freshness": Freshness.LIVE.value,
+        }
+
+    return memory.cached(key, 2, produce)
 
 
 def _book_row(symbol: str, client: httpx.Client) -> dict | None:

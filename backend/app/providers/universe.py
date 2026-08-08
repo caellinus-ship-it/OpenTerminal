@@ -89,14 +89,24 @@ def load_panel(period: str = "10y", force: bool = False
         d = pd.read_pickle(p)
         return d["close"], d["volume"]
 
-    raw = yf.download(UNIVERSE, period=period, interval="1d",
-                      auto_adjust=True, group_by="column", progress=False,
-                      threads=True)
-    close = raw["Close"].dropna(how="all")
-    volume = raw["Volume"].reindex(close.index)
-    # keep only tickers with a near-full history
-    good = [c for c in close.columns if close[c].notna().mean() > 0.6]
-    close, volume = close[good], volume[good]
+    try:
+        raw = yf.download(UNIVERSE, period=period, interval="1d",
+                          auto_adjust=True, group_by="column", progress=False,
+                          threads=True)
+        close = raw["Close"].dropna(how="all")
+        volume = raw["Volume"].reindex(close.index)
+        # keep only tickers with a near-full history
+        good = [c for c in close.columns if close[c].notna().mean() > 0.6]
+        close, volume = close[good], volume[good]
+        if close.empty:
+            raise RuntimeError("yfinance returned no usable rows for the universe")
+    except Exception:
+        # Yahoo hiccup/rate-limit: fall back to yesterday's cached panel (still
+        # usable for a walk-forward model) rather than 502ing every quant panel.
+        if os.path.exists(p):
+            d = pd.read_pickle(p)
+            return d["close"], d["volume"]
+        raise
     pd.to_pickle({"close": close, "volume": volume}, p)
     return close, volume
 
@@ -120,12 +130,20 @@ def load_defensive(period: str = "10y", force: bool = False
     if fresh and not force:
         d = pd.read_pickle(p)
         return d["close"], d["volume"]
-    raw = yf.download(DEFENSIVE, period=period, interval="1d", auto_adjust=True,
-                      group_by="column", progress=False, threads=True)
-    close = raw["Close"].dropna(how="all")
-    volume = raw["Volume"].reindex(close.index)
-    good = [c for c in close.columns if close[c].notna().mean() > 0.6]
-    close, volume = close[good], volume[good]
+    try:
+        raw = yf.download(DEFENSIVE, period=period, interval="1d", auto_adjust=True,
+                          group_by="column", progress=False, threads=True)
+        close = raw["Close"].dropna(how="all")
+        volume = raw["Volume"].reindex(close.index)
+        good = [c for c in close.columns if close[c].notna().mean() > 0.6]
+        close, volume = close[good], volume[good]
+        if close.empty:
+            raise RuntimeError("yfinance returned no usable rows for the defensive sleeve")
+    except Exception:
+        if os.path.exists(p):
+            d = pd.read_pickle(p)
+            return d["close"], d["volume"]
+        raise
     pd.to_pickle({"close": close, "volume": volume}, p)
     return close, volume
 
@@ -152,11 +170,18 @@ def load_trend(period: str = "10y", force: bool = False
              dt.datetime.fromtimestamp(os.path.getmtime(p)).date() == dt.date.today())
     if fresh and not force:
         return pd.read_pickle(p)
-    raw = yf.download(TREND, period=period, interval="1d", auto_adjust=True,
-                      group_by="column", progress=False, threads=True)
-    close = raw["Close"].dropna(how="all")
-    good = [c for c in close.columns if close[c].notna().mean() > 0.6]
-    close = close[good]
+    try:
+        raw = yf.download(TREND, period=period, interval="1d", auto_adjust=True,
+                          group_by="column", progress=False, threads=True)
+        close = raw["Close"].dropna(how="all")
+        good = [c for c in close.columns if close[c].notna().mean() > 0.6]
+        close = close[good]
+        if close.empty:
+            raise RuntimeError("yfinance returned no usable rows for the trend universe")
+    except Exception:
+        if os.path.exists(p):
+            return pd.read_pickle(p)
+        raise
     pd.to_pickle(close, p)
     return close
 
