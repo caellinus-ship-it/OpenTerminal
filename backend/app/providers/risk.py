@@ -67,7 +67,14 @@ def analyze() -> dict:
         for i in range(-minlen, 0):
             port_rets.append(sum(w * r[i] for w, r in series))
 
-    port_beta = sum((row["weight_pct"] / 100) * (row["beta"] or 0) for row in rows)
+    # Positions with <30 days of history (new listings, thin names) have beta=None.
+    # Folding those in as beta=0 while still counting their full portfolio weight
+    # silently drags the reported beta toward 0 — renormalize over just the
+    # positions with an actual estimate instead.
+    beta_rows = [row for row in rows if row["beta"] is not None]
+    beta_weight = sum(row["weight_pct"] for row in beta_rows)
+    port_beta = (sum(row["weight_pct"] * row["beta"] for row in beta_rows) / beta_weight
+                 if beta_weight else None)
     port_vol = statistics.pstdev(port_rets) * math.sqrt(252) * 100 if len(port_rets) >= 30 else None
     var95 = (statistics.quantiles(port_rets, n=20)[0] * 100) if len(port_rets) >= 20 else None
 
@@ -89,7 +96,7 @@ def analyze() -> dict:
         "positions": len(positions),
         "equity": account["equity"],
         "cash_pct": round(account["cash"] / account["equity"] * 100, 1) if account["equity"] else None,
-        "portfolio_beta": round(port_beta, 2),
+        "portfolio_beta": round(port_beta, 2) if port_beta is not None else None,
         "annual_vol_pct": round(port_vol, 1) if port_vol else None,
         "var_95_daily_pct": round(var95, 2) if var95 is not None else None,
         "max_drawdown_pct": round(max_dd * 100, 1),

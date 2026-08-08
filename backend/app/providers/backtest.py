@@ -48,7 +48,11 @@ def run_sma_crossover(symbol: str, fast: int = 20, slow: int = 50,
 
     for i in range(slow, len(bars)):
         price = closes[i]
-        long_signal = f[i] is not None and s[i] is not None and f[i] > s[i]
+        # Decide off YESTERDAY's crossover state (f[i-1]/s[i-1], both fully known
+        # before today opens), not today's (f[i]/s[i] — that SMA includes today's
+        # own close, so trading into it at today's close would mean knowing the
+        # crossover confirmed *before* today's bar actually finished forming).
+        long_signal = f[i - 1] is not None and s[i - 1] is not None and f[i - 1] > s[i - 1]
 
         if long_signal and position == 0:
             position = cash / price

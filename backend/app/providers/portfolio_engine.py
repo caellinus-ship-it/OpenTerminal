@@ -163,7 +163,10 @@ def backtest(close: pd.DataFrame, volume: pd.DataFrame, score: pd.DataFrame,
             if market_hedge > 0 and len(basket_rets_hist) > beta_lookback:
                 b = np.array(basket_rets_hist[-beta_lookback:])
                 m = spy_ret.iloc[j - beta_lookback:j].to_numpy()
-                vm = m.var()
+                # np.cov defaults to ddof=1 (sample); match it here so cov/var
+                # don't use mismatched denominators (that silently inflated the
+                # hedge beta by N/(N-1), ~1.7% over-hedged at beta_lookback=60).
+                vm = m.var(ddof=1)
                 beta = (np.cov(b, m)[0, 1] / vm) if vm > 0 else 1.0
                 hedge = market_hedge * float(np.clip(beta, 0.0, 2.5)) * expo
             basket_rets_hist.append(gross)               # now record today's return
@@ -223,9 +226,12 @@ def _stats(curve: list[float], cd: list) -> dict:
     cagr = c[-1] ** (1 / yrs) - 1
     per = np.diff(c) / c[:-1]
     sharpe = per.mean() / per.std() * np.sqrt(TRADING_DAYS) if per.std() else 0.0
-    downside = per[per < 0]
-    sortino = (per.mean() / downside.std() * np.sqrt(TRADING_DAYS)
-               if len(downside) and downside.std() else 0.0)
+    # Standard downside deviation: RMS of min(r,0) over ALL periods (not the std
+    # of just the negative subset, which centers on that subset's own mean and
+    # divides by its count instead of N — not the textbook Sortino denominator).
+    downside_dev = float(np.sqrt(np.mean(np.minimum(per, 0.0) ** 2)))
+    sortino = (per.mean() / downside_dev * np.sqrt(TRADING_DAYS)
+               if downside_dev else 0.0)
     peak = np.maximum.accumulate(c)
     dd = (peak - c) / peak
     mdd = float(dd.max())
@@ -243,7 +249,7 @@ def build_score(close: pd.DataFrame, volume: pd.DataFrame, horizon: int = 42,
     neutralised — the same signal the rest of the terminal ranks on."""
     feats = xsection.feature_panel(close, volume)
     fwd = close.shift(-horizon) / close - 1
-    score, _ = xsection.composite_scores(feats, fwd, drop=xsection._ROBUST_DROP)
+    score, _ = xsection.composite_scores(feats, fwd, horizon, drop=xsection._ROBUST_DROP)
     if neutralize:
         from app.providers.universe import load_sectors
         score = xsection.neutralize(score, beta=feats["beta_60"],

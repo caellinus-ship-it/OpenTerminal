@@ -265,7 +265,7 @@ export interface RiskHolding {
 }
 export interface RiskReport {
   positions: number; equity: number; message?: string;
-  cash_pct?: number; portfolio_beta?: number; annual_vol_pct?: number | null;
+  cash_pct?: number; portfolio_beta?: number | null; annual_vol_pct?: number | null;
   var_95_daily_pct?: number | null; max_drawdown_pct?: number;
   concentration_hhi?: number; concentration_label?: string;
   holdings?: RiskHolding[];

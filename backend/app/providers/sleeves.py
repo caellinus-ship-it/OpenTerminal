@@ -164,7 +164,9 @@ def _stats(r: pd.Series) -> dict:
     r = r.dropna()
     mu, sd = r.mean(), r.std()
     sharpe = mu / sd * np.sqrt(TD) if sd else 0.0
-    dn = r[r < 0].std()
+    # Standard downside deviation: RMS of min(r,0) over ALL periods — see the
+    # identical fix/comment in portfolio_engine.py's _stats.
+    dn = float(np.sqrt((r.clip(upper=0) ** 2).mean()))
     sortino = mu / dn * np.sqrt(TD) if dn else 0.0
     eq = (1 + r).cumprod()
     peak = np.maximum.accumulate(eq)

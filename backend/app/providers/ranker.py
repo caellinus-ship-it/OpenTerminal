@@ -42,7 +42,7 @@ def model_ranking(horizon: int = 42, engine: str = "linear",
                           for k, v in model.feature_importance(models, names, lfeats, fwd).items()}
             model_name = "HistGradientBoosting (seed-averaged), walk-forward OOS"
         else:
-            wf, wlog = xsection.composite_scores(feats, fwd, drop=xsection._ROBUST_DROP)
+            wf, wlog = xsection.composite_scores(feats, fwd, horizon, drop=xsection._ROBUST_DROP)
             importance = (dict(sorted(({k: abs(v) for k, v in list(wlog.values())[-1].items()}).items(),
                                       key=lambda kv: -kv[1])) if wlog else {})
             model_name = "Linear IC-weighted factor composite, walk-forward OOS"
@@ -170,7 +170,7 @@ def backtest(horizon: int = 42, stop_pct: float = 3.0, use_model: bool = True,
         else:
             feats = xsection.feature_panel(close, volume)
             score, _ = xsection.composite_scores(feats, close.shift(-horizon) / close - 1,
-                                                 drop=xsection._ROBUST_DROP)
+                                                 horizon, drop=xsection._ROBUST_DROP)
         if neutralize:
             feats = xsection.feature_panel(close, volume)
             score = xsection.neutralize(score, beta=feats["beta_60"],

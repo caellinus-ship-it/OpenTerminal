@@ -127,12 +127,14 @@ def ensemble(*panels: pd.DataFrame) -> pd.DataFrame:
 
 
 # ── walk-forward composite scoring ──────────────────────────────────────────
-def composite_scores(feats: dict[str, pd.DataFrame], fwd: pd.DataFrame,
+def composite_scores(feats: dict[str, pd.DataFrame], fwd: pd.DataFrame, horizon: int,
                      train_days: int = 504, drop: list[str] | None = None
                      ) -> tuple[pd.DataFrame, dict]:
     """Build a date×ticker composite score. Feature weights = each feature's
     mean cross-sectional IC over the *prior* `train_days`, refit each month
-    (frozen forward). No lookahead."""
+    (frozen forward), embargoed by `horizon` days so no training row's forward
+    label reaches past the rebalance date the weights are applied to. `horizon`
+    MUST match the one used to build `fwd` (`close.shift(-horizon)/close - 1`)."""
     names = [n for n in feats if not (drop and n in drop)]
     Z = {n: _zscore_rows(feats[n]) for n in names}
     fwd_z = _zscore_rows(fwd)
@@ -148,8 +150,14 @@ def composite_scores(feats: dict[str, pd.DataFrame], fwd: pd.DataFrame,
     step = 21
     while i < len(dates):
         end = min(i + step, len(dates))
-        # weights from IC over the training window, lagged by horizon implicitly
-        w = ic_df.iloc[i - train_days:i].mean()
+        # daily_ic[j] uses fwd[j], which needs close[j+horizon] — so a training
+        # window ending at i-1 would still reach up to horizon-1 days PAST i,
+        # leaking label data from after the rebalance date into weights applied
+        # AT i. Embargo the last `horizon` days out of the training window so
+        # every ic_df row used here has its label already realised as of i.
+        train_end = i - horizon
+        train_start = max(0, train_end - train_days)
+        w = ic_df.iloc[train_start:train_end].mean() if train_end > train_start else pd.Series(0.0, index=names)
         w = w.fillna(0.0)
         w[w.abs() < 0.005] = 0.0
         if w.abs().sum() > 0:
@@ -168,7 +176,7 @@ def evaluate(close: pd.DataFrame, volume: pd.DataFrame, horizon: int = 21,
              ) -> dict:
     feats = feature_panel(close, volume)
     fwd = close.shift(-horizon) / close - 1
-    score, wlog = composite_scores(feats, fwd, drop=drop)
+    score, wlog = composite_scores(feats, fwd, horizon, drop=drop)
     out = evaluate_scores(score, close, horizon=horizon, regime=regime)
     out["dropped"] = drop or []
     out["weight_sample"] = list(wlog.items())[-1][1] if wlog else {}
@@ -258,7 +266,7 @@ def portfolio_backtest(close: pd.DataFrame, volume: pd.DataFrame,
     """
     feats = feature_panel(close, volume)
     fwd = close.shift(-horizon) / close - 1
-    score, _ = composite_scores(feats, fwd, drop=drop)
+    score, _ = composite_scores(feats, fwd, horizon, drop=drop)
     rets = close.pct_change().fillna(0.0)
 
     dates = score.index
@@ -281,7 +289,13 @@ def portfolio_backtest(close: pd.DataFrame, volume: pd.DataFrame,
         window = rets.iloc[i + 1:i + 1 + horizon]
         long_ret = window[list(longs)].mean(axis=1).add(1).prod() - 1 if longs else 0.0
         short_ret = window[list(shorts)].mean(axis=1).add(1).prod() - 1 if shorts else 0.0
-        spy_ret = spy.iloc[i + 1:i + 1 + horizon].pct_change().add(1).prod() - 1
+        # SPY leg from the same pre-computed `rets` window as the strategy legs
+        # above (day i+1's return is close[i+1]/close[i]-1, already known to
+        # `rets`) — NOT spy.iloc[...].pct_change(), which drops that first day
+        # (no prior row inside a fresh slice) and silently understates SPY by
+        # one day's return every single rebalance.
+        spy_col = rets["SPY"] if "SPY" in rets else rets.mean(axis=1)
+        spy_ret = spy_col.iloc[i + 1:i + 1 + horizon].add(1).prod() - 1
         # turnover cost (fraction of book that changed)
         turn = len(longs ^ prev_long) / max(len(longs | prev_long), 1)
         c = turn * cost
@@ -327,7 +341,7 @@ def backtest_with_stop(close: pd.DataFrame, volume: pd.DataFrame, horizon: int =
     drop = drop if drop is not None else _ROBUST_DROP
     feats = feature_panel(close, volume)
     fwd = close.shift(-horizon) / close - 1
-    score, _ = composite_scores(feats, fwd, drop=drop)
+    score, _ = composite_scores(feats, fwd, horizon, drop=drop)
     rets = close.pct_change().fillna(0.0)
     dates = score.index
     cost = cost_bps / 10000.0
@@ -415,7 +429,7 @@ def backtest_portfolio_stop(close: pd.DataFrame, volume: pd.DataFrame, horizon: 
         drop = drop if drop is not None else _ROBUST_DROP
         feats = feature_panel(close, volume)
         fwd = close.shift(-horizon) / close - 1
-        score, _ = composite_scores(feats, fwd, drop=drop)
+        score, _ = composite_scores(feats, fwd, horizon, drop=drop)
     rets = close.pct_change().fillna(0.0)
     dates = score.index
     cost = cost_bps / 10000.0
@@ -494,7 +508,7 @@ def rank_universe(close: pd.DataFrame, volume: pd.DataFrame, horizon: int = 42,
     drop = drop if drop is not None else _ROBUST_DROP
     feats = feature_panel(close, volume)
     fwd = close.shift(-horizon) / close - 1
-    score, wlog = composite_scores(feats, fwd, drop=drop)
+    score, wlog = composite_scores(feats, fwd, horizon, drop=drop)
     ev = evaluate(close, volume, horizon=horizon, drop=drop)
 
     last = score.dropna(how="all").index[-1]
