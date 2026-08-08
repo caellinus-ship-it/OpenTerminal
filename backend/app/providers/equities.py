@@ -14,6 +14,7 @@ import yfinance as yf
 from app.config import get_settings
 from app.cache.store import memory
 from app.models.schemas import Quote, Bar, BarSet, Overview, Freshness
+from app.providers import fallbacks
 
 _S = get_settings()
 
@@ -91,10 +92,16 @@ def get_quote(symbol: str) -> Quote:
     key = f"eq:quote:{symbol}"
 
     def produce() -> Quote:
+        # Alpaca (IEX, real-time) -> yfinance -> keyed fallbacks. yfinance is an
+        # unofficial scraper and the documented weak link; before the fallbacks
+        # existed the chain simply ended there and the panel showed a blank price.
         q = _alpaca_quote(symbol)
         if q and q.price:
             return q
-        return _yf_quote(symbol)
+        yq = _yf_quote(symbol)
+        if yq and yq.price:
+            return yq
+        return fallbacks.chain_quote(symbol) or yq
 
     return memory.cached(key, _S.cache_ttl_quote, produce)
 

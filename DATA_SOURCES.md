@@ -21,8 +21,22 @@ The cross-sectional Factor Ranker / Model Prediction / Predictor Reality Check p
 
 ## Keys worth adding (all free)
 - **FRED_API_KEY** — unlocks the Macro dashboard and the US yield-curve panel. Highest value add.
-- **FINNHUB_API_KEY** — alternative real-time quotes + richer news.
-- **TIINGO_API_KEY** — clean EOD + fundamentals + news.
+- **FINNHUB_API_KEY** — get one at https://finnhub.io (60 req/min free). **Wired** as a quote fallback.
+- **TIINGO_API_KEY** — get one at https://www.tiingo.com (~1000 req/day free). **Wired** as a quote fallback.
+
+### Equity quote fallback chain
+`get_quote` tries these in order and takes the first that returns a real price:
+
+1. **Alpaca** IEX snapshot — real-time, `IEX-only (~2-5% vol)`
+2. **yfinance** — `~15m DELAYED`
+3. **Finnhub** → 4. **Tiingo** — only when their keys are set (`backend/app/providers/fallbacks.py`)
+
+Steps 3-4 exist because yfinance is an unofficial scraper and the documented weak
+link — before they were wired the chain simply ended at step 2, so a Yahoo outage
+left the panel showing a blank price. Both are **inert without a key**: they return
+`None` immediately, so the chain behaves exactly as before if you haven't added one.
+Add a key to `.env` and restart the backend. `/api/system/status` reports which
+providers are active, and every quote carries the `source` that actually served it.
 
 ## Known free-tier limits (surfaced, not hidden)
 - Equities "real-time" on free tiers = **IEX only (~2-5% of volume)** or **~15-min delayed**. Full SIP tape is paywalled.
