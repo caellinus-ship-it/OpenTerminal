@@ -21,6 +21,15 @@ def chain(symbol: str, expiration: str | None = None):
         raise HTTPException(502, f"chain failed: {e}")
 
 
+@router.get("/surface/{symbol}")
+def surface(symbol: str, max_expirations: int = 8, min_oi: int = 10):
+    try:
+        return options.iv_surface(symbol, max_expirations=max_expirations,
+                                  min_oi=min_oi)
+    except Exception as e:
+        raise HTTPException(502, f"iv surface failed: {e}")
+
+
 @router.get("/maxpain/{symbol}")
 def maxpain(symbol: str, expiration: str | None = None):
     try:

@@ -104,6 +104,150 @@ def _f(v):
         return None
 
 
+def _surface_points(chain: dict, min_oi: int, min_iv: float, max_iv: float
+                    ) -> tuple[list[dict], int]:
+    """OTM-side IV points for one expiration, with the junk filtered out.
+
+    Free chains are full of deep-OTM strikes quoted 0.00 bid / 0.01 ask. At a
+    penny the minimum tick dominates the price, so the implied vol backed out
+    of it explodes — TSLA 2-DTE puts were showing 200-238% IV on a zero-bid
+    market. Those are artifacts, not vol, and they'd dominate a surface plot.
+    Keep only strikes with a real two-sided market and some open interest, and
+    read IV off the OTM side (the liquid one) of each strike.
+    """
+    spot = chain.get("spot")
+    if not spot:
+        return [], 0
+    pts, dropped = [], 0
+    for side, rows in (("put", chain.get("puts", [])), ("call", chain.get("calls", []))):
+        for r in rows:
+            k, iv = r.get("strike"), r.get("iv")
+            # OTM side only: puts below spot, calls above
+            if side == "put" and k > spot:
+                continue
+            if side == "call" and k < spot:
+                continue
+            if not iv or not k:
+                continue
+            iv_dec = iv / 100.0
+            if (not r.get("bid")) or (r.get("open_interest") or 0) < min_oi \
+                    or not (min_iv <= iv_dec <= max_iv):
+                dropped += 1
+                continue
+            pts.append({"strike": k, "moneyness": round(k / spot, 4),
+                        "iv": round(iv, 2), "side": side,
+                        "open_interest": r.get("open_interest"),
+                        "volume": r.get("volume")})
+    pts.sort(key=lambda p: p["strike"])
+    return pts, dropped
+
+
+def iv_surface(symbol: str, max_expirations: int = 8, min_oi: int = 10,
+               min_iv: float = 0.02, max_iv: float = 3.0) -> dict:
+    """Implied-vol surface: IV across strikes x expirations, plus the ATM term
+    structure and put/call skew. Liquidity-filtered (see _surface_points)."""
+    symbol = symbol.upper()
+    key = f"opt:surface:{symbol}:{max_expirations}:{min_oi}"
+
+    def produce() -> dict:
+        from concurrent.futures import ThreadPoolExecutor
+        exps = list_expirations(symbol)
+        if not exps:
+            return {"symbol": symbol, "error": "no options for this symbol"}
+        # sample evenly across the term so the surface spans near -> far dated
+        # rather than showing eight near-dated weeklies
+        if len(exps) > max_expirations:
+            step = (len(exps) - 1) / (max_expirations - 1)
+            idx = sorted({int(round(i * step)) for i in range(max_expirations)})
+            exps = [exps[i] for i in idx]
+
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            chains = list(ex.map(lambda e: get_chain(symbol, e), exps))
+
+        spot = next((c.get("spot") for c in chains if c.get("spot")), None)
+        slices, total_dropped = [], 0
+        for exp, ch in zip(exps, chains):
+            pts, dropped = _surface_points(ch, min_oi, min_iv, max_iv)
+            total_dropped += dropped
+            if not pts:
+                continue
+            # ATM = valid point whose moneyness is closest to 1
+            atm = min(pts, key=lambda p: abs(p["moneyness"] - 1.0))
+            skew = _skew(pts)
+            slices.append({
+                "expiration": exp, "days_to_exp": ch.get("days_to_exp"),
+                "atm_iv": atm["iv"], "skew_pts": skew,
+                "n_points": len(pts), "points": pts,
+            })
+
+        grid = _grid(slices)
+        # raw points stay server-side: the grid is what the panel renders, and
+        # shipping ~1k point objects per request just to re-bucket them client
+        # side would bloat the payload for no gain.
+        for s in slices:
+            s.pop("points", None)
+
+        return {
+            "symbol": symbol, "spot": spot, "slices": slices, "grid": grid,
+            "term_structure": [
+                {"expiration": s["expiration"], "days_to_exp": s["days_to_exp"],
+                 "atm_iv": s["atm_iv"], "skew_pts": s["skew_pts"]}
+                for s in slices
+            ],
+            "filtered_out": total_dropped,
+            "filters": {"min_open_interest": min_oi, "requires_nonzero_bid": True,
+                        "iv_band_pct": [min_iv * 100, max_iv * 100]},
+            "source": "yfinance chain (OTM side) + local BS",
+            "freshness": "~15m DELAYED",
+            "disclaimer": (
+                "Free option chains quote deep-OTM strikes at 0.00x0.01, where "
+                "the minimum tick implies absurd vol (200%+ observed). Points "
+                f"without a live bid or with <{min_oi} open interest are dropped "
+                f"({total_dropped} removed here) — the surface shows only strikes "
+                "with a real two-sided market. Delayed data; greeks/IV approximate."
+            ),
+        }
+
+    return memory.cached(key, 300, produce)
+
+
+# Fixed moneyness columns (strike / spot) so every expiration row lines up.
+_BUCKETS = [0.80, 0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15, 1.20]
+_BUCKET_HALF = 0.025
+
+
+def _grid(slices: list[dict]) -> dict:
+    """Bucket the per-expiration points onto a shared moneyness axis so the
+    panel can render a rectangular heatmap. Cells with no liquid strike in
+    range stay null rather than being interpolated into existence."""
+    rows = []
+    lo = hi = None
+    for s in slices:
+        ivs: list[float | None] = []
+        for b in _BUCKETS:
+            near = [p["iv"] for p in s.get("points", [])
+                    if abs(p["moneyness"] - b) <= _BUCKET_HALF]
+            v = round(sum(near) / len(near), 2) if near else None
+            ivs.append(v)
+            if v is not None:
+                lo = v if lo is None else min(lo, v)
+                hi = v if hi is None else max(hi, v)
+        rows.append({"expiration": s["expiration"], "days_to_exp": s["days_to_exp"],
+                     "atm_iv": s["atm_iv"], "skew_pts": s["skew_pts"], "ivs": ivs})
+    return {"moneyness": _BUCKETS, "rows": rows,
+            "iv_min": lo, "iv_max": hi}
+
+
+def _skew(points: list[dict]) -> float | None:
+    """Put skew: IV at ~0.9 moneyness minus IV at ~1.1, in vol points. Positive
+    = downside puts richer than upside calls (the usual equity shape)."""
+    def _at(target: float) -> float | None:
+        near = [p for p in points if abs(p["moneyness"] - target) <= 0.06]
+        return (sum(p["iv"] for p in near) / len(near)) if near else None
+    lo, hi = _at(0.90), _at(1.10)
+    return round(lo - hi, 2) if (lo is not None and hi is not None) else None
+
+
 def max_pain(symbol: str, expiration: str | None = None) -> dict:
     """Max-pain strike (where total option-holder value is minimized = most
     contracts expire worthless), plus OI-by-strike and put/call ratio."""

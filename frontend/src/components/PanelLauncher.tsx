@@ -36,6 +36,7 @@ const CATEGORIES: Category[] = [
     name: "Options", color: "#c084fc", items: [
       { type: "options", label: "Option Chain", desc: "Greeks + IV" },
       { type: "maxpain", label: "Max Pain / OI", desc: "Open-interest ladder" },
+      { type: "ivsurface", label: "IV Surface", desc: "Vol across strikes × expiries" },
       { type: "strategy", label: "Strategy", desc: "Spreads + payoff diagram" },
     ],
   },

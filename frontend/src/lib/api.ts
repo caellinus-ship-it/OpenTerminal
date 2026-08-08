@@ -46,6 +46,17 @@ export interface Overview {
   website: string | null; source: string; freshness: Freshness;
 }
 export interface NewsItem { title: string; source: string; url: string; published: string | null; summary: string | null; tickers: string[]; category?: string; sentiment?: number | null; sentiment_hits?: number | null; }
+export interface IVSurfaceRow {
+  expiration: string; days_to_exp: number; atm_iv: number;
+  skew_pts: number | null; ivs: (number | null)[];
+}
+export interface IVSurface {
+  symbol: string; spot: number | null;
+  grid: { moneyness: number[]; rows: IVSurfaceRow[]; iv_min: number | null; iv_max: number | null };
+  slices: { expiration: string; days_to_exp: number; atm_iv: number; skew_pts: number | null; n_points: number }[];
+  filtered_out: number; filters: { min_open_interest: number; requires_nonzero_bid: boolean; iv_band_pct: number[] };
+  source: string; freshness: string; disclaimer: string; error?: string;
+}
 export interface SentimentHeadline { title: string; source: string; url: string; sentiment: number; bucket: string; }
 export interface SymbolSentiment {
   symbol: string; score: number | null; bucket: string; n_articles: number;
@@ -101,6 +112,7 @@ export const api = {
   eqBookSummary: (symbols: string[]) => get<{ rows: BookRow[]; freshness: Freshness }>(`/api/equities/book-summary?symbols=${symbols.join(",")}`),
   news: (limit = 120, category?: string) => get<NewsItem[]>(`/api/news?limit=${limit}${category && category !== "all" ? `&category=${category}` : ""}`),
   newsSentiment: (s: string) => get<SymbolSentiment>(`/api/news/sentiment/${s}`),
+  ivSurface: (s: string) => get<IVSurface>(`/api/options/surface/${s}`),
   yieldCurve: () => get<{ curve: CurvePoint[]; source: string; freshness: string }>("/api/macro/yield-curve"),
   macroDashboard: () => get<MacroSeries[]>("/api/macro/dashboard"),
   account: () => get<Account>("/api/portfolio/account"),
