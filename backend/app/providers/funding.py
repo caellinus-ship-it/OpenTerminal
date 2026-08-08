@@ -13,7 +13,7 @@ from app.cache.store import memory
 
 _BASE = "https://www.okx.com"
 COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ADA", "AVAX",
-         "LINK", "DOT", "LTC", "MATIC", "UNI", "ATOM", "APT", "NEAR"]
+         "LINK", "DOT", "LTC", "POL", "UNI", "ATOM", "APT", "NEAR"]
 
 
 def _inst(coin: str) -> str:

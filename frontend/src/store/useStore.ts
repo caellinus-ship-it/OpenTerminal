@@ -149,10 +149,19 @@ const DEFAULT_CHANNELS: Record<string, string> = {
   "1": "AAPL", "2": "MSFT", "3": "NVDA", "4": "TSLA", "5": "AMZN",
   "6": "GOOGL", "7": "META", "8": "SPY", "9": "QQQ", "10": "AMD",
 };
+// Curated majors actually live on Coinbase Exchange (verified against
+// /products — MATIC-USD was dropped here because Coinbase delisted it when
+// Polygon rebranded to POL; MATIC-USD 400s on every quote call now).
+// This is just the OUT-OF-BOX default — SymbolInput's search already covers
+// all ~400 Coinbase USD pairs, so anything not listed here is still one
+// search away, not missing.
 const DEFAULT_CRYPTO = [
-  "BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "DOGE-USD", "ADA-USD", "AVAX-USD",
-  "LINK-USD", "DOT-USD", "MATIC-USD", "LTC-USD", "BCH-USD", "ATOM-USD", "UNI-USD",
-  "APT-USD", "ARB-USD", "OP-USD", "NEAR-USD", "FIL-USD", "ETC-USD",
+  "BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD", "ADA-USD",
+  "TON-USD", "AVAX-USD", "SHIB-USD", "LINK-USD", "DOT-USD", "POL-USD", "LTC-USD",
+  "BCH-USD", "ATOM-USD", "UNI-USD", "APT-USD", "ARB-USD", "OP-USD", "NEAR-USD",
+  "FIL-USD", "ETC-USD", "ICP-USD", "XLM-USD", "HBAR-USD", "SUI-USD", "INJ-USD",
+  "TIA-USD", "SEI-USD", "RENDER-USD", "AAVE-USD", "ALGO-USD", "VET-USD",
+  "GRT-USD", "IMX-USD",
 ];
 
 // Normalize free-typed crypto input to a Coinbase product id (BTC -> BTC-USD).

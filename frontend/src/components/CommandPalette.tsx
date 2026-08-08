@@ -40,8 +40,8 @@ export function CommandPalette() {
     const [sym, fn] = parts;
     const cmds: Cmd[] = [];
     const CRYPTOS = ["BTC", "ETH", "SOL", "DOGE", "XRP", "ADA", "AVAX", "LINK",
-      "DOT", "MATIC", "LTC", "BCH", "ATOM", "UNI", "APT", "ARB", "OP", "NEAR",
-      "FIL", "ETC", "BNB", "SHIB", "PEPE"];
+      "DOT", "MATIC", "POL", "LTC", "BCH", "ATOM", "UNI", "APT", "ARB", "OP", "NEAR",
+      "FIL", "ETC", "BNB", "SHIB", "PEPE", "TON"];
     const isCrypto = CRYPTOS.includes(sym) || sym.endsWith("-USD");
 
     if (fn === "W") {
