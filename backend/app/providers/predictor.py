@@ -27,7 +27,6 @@ import yfinance as yf
 
 from app.cache.store import memory
 from app.config import get_settings
-from app.providers import news
 
 _S = get_settings()
 _HORIZONS = [5, 10, 21, 42, 63]
@@ -311,9 +310,9 @@ def predict(symbol: str) -> dict:
             "method": "walk-forward out-of-sample, conviction-matched",
             "disclaimer": "Walk-forward backtested. Accuracy is conviction-matched & out-of-sample. Real edge is small. Not investment advice.",
             "source": "OpenTerminal predictor v5 (dual-horizon, walk-forward OOS)",
-            # Live-only overlay, deliberately NOT part of the scored/backtested
-            # signal above — see providers/sentiment.py for why.
-            "news_sentiment": news.symbol_sentiment(symbol),
         }
+        # NOTE: news sentiment is deliberately NOT embedded here. This payload is
+        # cached for an hour, which would freeze a "live" signal; the panel fetches
+        # /api/news/sentiment/{symbol} separately so it refreshes on its own cadence.
 
     return memory.cached(key, 3600, produce)

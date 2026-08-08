@@ -58,6 +58,66 @@ function SignalBar({ label, value }: { label: string; value: number }) {
   );
 }
 
+// Live headline sentiment. Kept visually separate from the model's signal
+// breakdown above it, and labelled "not backtested", because free RSS feeds
+// have no historical archive to walk-forward validate against — it must not
+// read as another scored factor. Fetched on its own query (not folded into
+// the hour-cached predict payload) so it stays live.
+function SentimentSection({ symbol }: { symbol: string }) {
+  const { data: s } = useQuery({
+    queryKey: ["newsSentiment", symbol],
+    queryFn: () => api.newsSentiment(symbol),
+    staleTime: 120000, retry: false,
+  });
+  if (!s) return null;
+  const cls = s.bucket === "bullish" ? "text-term-up"
+    : s.bucket === "bearish" ? "text-term-down" : "text-term-dim";
+  return (
+    <>
+      <div className="mt-3 flex items-baseline justify-between">
+        <span className="text-[10px] uppercase tracking-wide text-term-dim">
+          News sentiment · live
+        </span>
+        <span className="rounded border border-term-border/60 px-1 text-[9px] text-term-dim">
+          not backtested
+        </span>
+      </div>
+      {s.n_articles === 0 ? (
+        <div className="mt-1 text-[10px] text-term-dim">
+          No scored headlines mentioning {symbol} in the current feed.
+        </div>
+      ) : (
+        <>
+          <div className="mt-1 flex items-baseline gap-3">
+            <span className={`text-sm font-bold ${cls}`}>{s.bucket.toUpperCase()}</span>
+            <span className="tnum text-[11px] text-term-dim">
+              score {s.score! > 0 ? "+" : ""}{s.score}
+            </span>
+            <span className="text-[10px] text-term-dim">
+              {s.n_articles} article{s.n_articles === 1 ? "" : "s"} ·{" "}
+              <span className="text-term-up">{s.bullish}▲</span>{" "}
+              <span className="text-term-down">{s.bearish}▼</span>{" "}
+              <span>{s.neutral}–</span>
+            </span>
+          </div>
+          <div className="mt-1 space-y-0.5">
+            {s.headlines.slice(0, 4).map((h) => (
+              <a key={h.url} href={h.url} target="_blank" rel="noopener noreferrer"
+                 className="flex items-start gap-2 text-[10px] leading-snug hover:text-term-accent">
+                <span className={`tnum shrink-0 ${h.sentiment > 0 ? "text-term-up"
+                  : h.sentiment < 0 ? "text-term-down" : "text-term-dim"}`}>
+                  {h.sentiment > 0 ? "+" : ""}{h.sentiment.toFixed(2)}
+                </span>
+                <span className="truncate text-term-dim">{h.title}</span>
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 export function PredictorPanel({ panelId }: { panelId?: string }) {
   const [symbol] = usePanelSymbol(panelId);
   const { data, isLoading } = useQuery({ queryKey: ["predict", symbol], queryFn: () => api.predict(symbol), staleTime: 600000 });
@@ -108,6 +168,8 @@ export function PredictorPanel({ panelId }: { panelId?: string }) {
           })}
         </tbody>
       </table>
+
+      <SentimentSection symbol={symbol} />
 
       <div className="mt-2 text-[9px] leading-snug text-term-dim">⚠ {data.disclaimer}</div>
     </div>

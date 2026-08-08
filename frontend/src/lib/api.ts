@@ -45,7 +45,13 @@ export interface Overview {
   week52_high: number | null; week52_low: number | null; avg_volume: number | null;
   website: string | null; source: string; freshness: Freshness;
 }
-export interface NewsItem { title: string; source: string; url: string; published: string | null; summary: string | null; tickers: string[]; category?: string; }
+export interface NewsItem { title: string; source: string; url: string; published: string | null; summary: string | null; tickers: string[]; category?: string; sentiment?: number | null; sentiment_hits?: number | null; }
+export interface SentimentHeadline { title: string; source: string; url: string; sentiment: number; bucket: string; }
+export interface SymbolSentiment {
+  symbol: string; score: number | null; bucket: string; n_articles: number;
+  bullish: number; bearish: number; neutral: number;
+  headlines: SentimentHeadline[]; disclaimer: string;
+}
 export interface OrderBook {
   symbol: string; bids: number[][]; asks: number[][];
   best_bid: number | null; best_ask: number | null; spread: number | null;
@@ -94,6 +100,7 @@ export const api = {
   eqOrderbook: (s: string) => get<StockBook>(`/api/equities/orderbook/${s}`),
   eqBookSummary: (symbols: string[]) => get<{ rows: BookRow[]; freshness: Freshness }>(`/api/equities/book-summary?symbols=${symbols.join(",")}`),
   news: (limit = 120, category?: string) => get<NewsItem[]>(`/api/news?limit=${limit}${category && category !== "all" ? `&category=${category}` : ""}`),
+  newsSentiment: (s: string) => get<SymbolSentiment>(`/api/news/sentiment/${s}`),
   yieldCurve: () => get<{ curve: CurvePoint[]; source: string; freshness: string }>("/api/macro/yield-curve"),
   macroDashboard: () => get<MacroSeries[]>("/api/macro/dashboard"),
   account: () => get<Account>("/api/portfolio/account"),
