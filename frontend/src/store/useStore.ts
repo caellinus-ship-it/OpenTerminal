@@ -32,6 +32,7 @@ export const LINK_COLORS: Record<LinkChannel, string> = {
 
 interface TerminalState {
   channels: Record<string, string>;  // current symbol per link channel (1..10)
+  activeSymbol: string;            // currently focused equity/general symbol
   activeCrypto: string;           // currently focused crypto product
   watchlist: string[];
   cryptoWatchlist: string[];      // coins shown in the crypto panel
@@ -166,6 +167,7 @@ export const useStore = create<TerminalState>()(
   persist(
     (set) => ({
       channels: { ...DEFAULT_CHANNELS },
+      activeSymbol: "AAPL",
       activeCrypto: "BTC-USD",
       watchlist: ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD",
                   "SPY", "QQQ", "JPM", "NFLX"],
@@ -178,7 +180,10 @@ export const useStore = create<TerminalState>()(
                     "GOOGL", "META", "TSLA", "AMD", "JPM", "BTC-USD", "ETH-USD", "SOL-USD"],
 
       setActiveSymbol: (s) =>
-        set((st) => ({ channels: { ...st.channels, "1": s.toUpperCase() } })),
+        set((st) => ({
+          activeSymbol: s.toUpperCase(),
+          channels: { ...st.channels, "1": s.toUpperCase() },
+        })),
       setActiveCrypto: (s) => set({ activeCrypto: s.toUpperCase() }),
       setChannelSymbol: (ch, s) =>
         set((st) => (ch === "off" ? st : { channels: { ...st.channels, [ch]: s.toUpperCase() } })),
@@ -280,18 +285,22 @@ export function usePanelLink(panelId?: string): [LinkChannel, (ch: LinkChannel) 
 
 // Per-panel equity symbol. If the panel is on a link channel, it shares that
 // channel's symbol (clicking the watchlist on the same channel updates it).
-// If "off", it uses its own pinned symbol. Setting routes to the right place.
-const DEFAULT_SYMBOL = "AAPL";
-
+// If "off" and the user hasn't pinned a symbol on this panel yet, it tracks
+// the shared `activeSymbol` global — the same fallback pattern usePanelCrypto
+// already used, and what makes the ~9 "click a row to jump the chart" spots
+// (command palette, movers, sectors, screener, calendar, risk holdings, tape,
+// order book, ticker strip) actually do something visible by default instead
+// of silently writing to link channel 1 with nothing listening on it.
 export function usePanelSymbol(panelId?: string): [string, (s: string) => void] {
   const link = useStore((s) => (panelId ? (s.panelLinks[panelId] ?? "off") : "off"));
   const channelSym = useStore((s) => (link !== "off" ? s.channels[link] : undefined));
   const own = useStore((s) => (panelId ? s.panelSymbols[panelId] : undefined));
+  const global = useStore((s) => s.activeSymbol);
   const setChannel = useStore((s) => s.setChannelSymbol);
   const setPanel = useStore((s) => s.setPanelSymbol);
-  // neutral panels are fully independent (own symbol, fixed default — they do
-  // NOT track any channel); linked panels follow their channel's symbol.
-  const symbol = (link !== "off" ? channelSym : own) ?? DEFAULT_SYMBOL;
+  // linked panels follow their channel's symbol; neutral panels use their own
+  // pinned symbol if they have one, else follow the shared active symbol.
+  const symbol = (link !== "off" ? channelSym : own) ?? global;
   const setSymbol = (s: string) => {
     if (link !== "off") setChannel(link, s);
     else if (panelId) setPanel(panelId, s);
