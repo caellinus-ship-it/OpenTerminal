@@ -162,6 +162,10 @@ export const api = {
   strategyPresets: () => get<{ key: string; name: string }[]>("/api/strategy/presets"),
   strategy: (s: string, preset: string, exp?: string) =>
     get<Strategy>(`/api/strategy/${s}?preset=${preset}${exp ? `&expiration=${exp}` : ""}`),
+  strategyStrikes: (s: string, exp?: string) =>
+    get<StrikeChain>(`/api/strategy/strikes/${s}${exp ? `?expiration=${exp}` : ""}`),
+  strategyCustom: (symbol: string, legs: CustomLegInput[], expiration?: string) =>
+    post<Strategy>("/api/strategy/custom", { symbol, legs, expiration }),
   analysts: (s: string) => get<Analysts>(`/api/analysts/${s}`),
   keyStats: (s: string) => get<KeyStats>(`/api/company/${s}/keystats`),
   holders: (s: string) => get<Holders>(`/api/company/${s}/holders`),
@@ -217,6 +221,13 @@ export interface Strategy {
   symbol: string; preset: string; name: string; expiration: string | null; expirations: string[];
   spot: number; legs: StrategyLeg[]; net_premium: number; max_profit: number; max_loss: number;
   breakevens: number[]; curve: { price: number; pl: number }[]; freshness: Freshness; error?: string;
+  max_profit_unbounded?: boolean; max_loss_unbounded?: boolean; price_range?: number[];
+}
+export interface CustomLegInput { type: "call" | "put" | "stock"; side: "long" | "short"; strike?: number; qty: number; }
+export interface StrikeRow { strike: number; mid: number | null; iv: number | null; open_interest: number | null; itm: boolean; }
+export interface StrikeChain {
+  symbol: string; spot: number | null; expiration: string | null; expirations: string[];
+  calls: StrikeRow[]; puts: StrikeRow[]; freshness: Freshness;
 }
 
 export interface FundingRow {
