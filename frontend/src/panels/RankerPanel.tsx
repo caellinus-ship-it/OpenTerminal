@@ -460,6 +460,23 @@ function AutotraderBlock({ horizon }: { horizon: number }) {
       if (!dryRun) qc.invalidateQueries({ queryKey: ["autotrader"] });
     } catch { /* */ } finally { setBusy(false); }
   };
+  // Execute is only live once a fresh dry-run plan exists for the CURRENT horizon, and
+  // fires a real order to Alpaca paper — so it always needs an explicit confirm on top,
+  // showing exactly what's about to be sent. Any horizon/engine change invalidates the
+  // plan (via the horizon dep below) so a stale plan can't be executed blind.
+  const canExecute = !!plan?.dry_run
+    && (plan.action !== "REBALANCE" || plan.horizon === horizon);
+  const executeWithConfirm = () => {
+    if (!plan) return;
+    const summary = [
+      plan.buys?.length ? `BUY: ${plan.buys.join(", ")}` : null,
+      plan.sells?.length ? `SELL: ${plan.sells.join(", ")}` : null,
+    ].filter(Boolean).join("\n") || "(no changes — book already matches target)";
+    const ok = window.confirm(
+      `Send this plan to the Alpaca PAPER account?\n\n${summary}\n\nThis places real paper orders (virtual money only).`
+    );
+    if (ok) run(false);
+  };
   if (st && !st.paper_available)
     return (
       <div className="mt-3 rounded border border-term-border/50 bg-term-head px-2 py-1 text-[10px] text-term-dim">
@@ -475,8 +492,9 @@ function AutotraderBlock({ horizon }: { horizon: number }) {
             className="rounded bg-term-accent/20 px-2 py-0.5 text-[10px] text-term-accent hover:bg-term-accent/30">
             {busy ? "…" : "Plan (dry-run)"}
           </button>
-          <button disabled={busy} onClick={() => run(false)}
-            className="rounded bg-term-up/20 px-2 py-0.5 text-[10px] text-term-up hover:bg-term-up/30">
+          <button disabled={busy || !canExecute} onClick={executeWithConfirm}
+            title={canExecute ? "Confirm and send the planned orders" : "Run Plan (dry-run) first to preview what this would send"}
+            className="rounded bg-term-up/20 px-2 py-0.5 text-[10px] text-term-up hover:bg-term-up/30 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-term-up/20">
             Execute
           </button>
         </div>
