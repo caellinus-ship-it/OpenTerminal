@@ -16,3 +16,11 @@ def feed(limit: int = 120, category: str | None = None):
 @router.get("/categories")
 def categories():
     return news.categories()
+
+
+@router.get("/sentiment/{symbol}")
+def symbol_sentiment(symbol: str):
+    try:
+        return news.symbol_sentiment(symbol)
+    except Exception as e:
+        raise HTTPException(502, f"sentiment failed: {e}")

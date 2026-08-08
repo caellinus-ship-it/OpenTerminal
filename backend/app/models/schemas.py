@@ -92,6 +92,8 @@ class NewsItem(BaseModel):
     published: str | None = None
     summary: str | None = None
     tickers: list[str] = []
+    sentiment: float | None = None       # lexicon score in [-1, 1]; see providers/sentiment.py
+    sentiment_hits: int | None = None    # n matched terms — confidence for the score
 
 
 class Position(BaseModel):

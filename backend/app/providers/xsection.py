@@ -274,7 +274,8 @@ def portfolio_backtest(close: pd.DataFrame, volume: pd.DataFrame,
     lo_curve, ls_curve, bh_curve = [1.0], [1.0], [1.0]
     curve_dates = [dates[0]]
     prev_long: set[str] = set()
-    spy = close["SPY"] if "SPY" in close else close.mean(axis=1)
+    # benchmark leg drawn from the SAME return frame as the strategy legs
+    spy_col = rets["SPY"] if "SPY" in rets else rets.mean(axis=1)
 
     i = 504
     while i < len(dates) - horizon:
@@ -292,9 +293,8 @@ def portfolio_backtest(close: pd.DataFrame, volume: pd.DataFrame,
         # SPY leg from the same pre-computed `rets` window as the strategy legs
         # above (day i+1's return is close[i+1]/close[i]-1, already known to
         # `rets`) — NOT spy.iloc[...].pct_change(), which drops that first day
-        # (no prior row inside a fresh slice) and silently understates SPY by
+        # (no prior row inside a fresh slice) and silently understated SPY by
         # one day's return every single rebalance.
-        spy_col = rets["SPY"] if "SPY" in rets else rets.mean(axis=1)
         spy_ret = spy_col.iloc[i + 1:i + 1 + horizon].add(1).prod() - 1
         # turnover cost (fraction of book that changed)
         turn = len(longs ^ prev_long) / max(len(longs | prev_long), 1)

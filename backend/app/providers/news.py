@@ -4,7 +4,6 @@ Fetched in parallel, de-duped, lightly ticker-tagged, category-labeled.
 """
 from __future__ import annotations
 
-import re
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
@@ -12,6 +11,7 @@ import httpx
 
 from app.cache.store import memory
 from app.models.schemas import NewsItem
+from app.providers import sentiment, tickers
 
 # (source name, url, category)
 _FEEDS = [
@@ -37,17 +37,16 @@ _FEEDS = [
     ("Decrypt", "https://decrypt.co/feed", "crypto"),
 ]
 
-_TICKER_RE = re.compile(r"\b([A-Z]{2,5})\b")
-_COMMON = {"THE", "A", "AND", "FOR", "CEO", "CFO", "USA", "GDP", "CPI", "FED",
-           "ETF", "IPO", "SEC", "AI", "EU", "UK", "US", "Q1", "Q2", "Q3", "Q4",
-           "NYSE", "NEW", "NOW", "CEO", "USD", "ATH", "DOW", "ESG", "WSJ", "FT",
-           "BBC", "NYT", "I", "II", "III", "OK", "ON", "IN", "OF", "TO", "VS"}
 _HEADERS = {"User-Agent": "Mozilla/5.0 (OpenTerminal personal research)"}
 
 
 def _tag_tickers(title: str) -> list[str]:
-    found = {m for m in _TICKER_RE.findall(title) if m not in _COMMON}
-    return sorted(found)[:4]
+    """Company-name + validated-symbol resolution (see providers/tickers.py).
+    Falls back to no tags rather than guessing if the asset list is unavailable."""
+    try:
+        return tickers.tag(title)
+    except Exception:
+        return []
 
 
 def _text(el, *names):
@@ -88,7 +87,9 @@ def _parse_feed(name: str, category: str, xml: str) -> list[NewsItem]:
         out.append(NewsItem(
             title=title, source=name, url=link,
             published=pub or None, summary=(summary[:280] or None),
-            tickers=_tag_tickers(title),
+            # tag on title + summary: measurably better recall than title alone
+            # now that name resolution is precision-guarded (tickers.py)
+            tickers=_tag_tickers(f"{title} {summary[:280]}"),
         ))
     return out
 
@@ -124,6 +125,8 @@ def get_news(limit: int = 120, category: str | None = None) -> list[dict]:
             seen.add(k)
             d = it.model_dump()
             d["category"] = getattr(it, "_category", "markets")
+            sc, n_hits = sentiment.score_detail(f"{it.title} {it.summary or ''}")
+            d["sentiment"], d["sentiment_hits"] = sc, n_hits
             deduped.append(d)
         return deduped
 
@@ -135,3 +138,14 @@ def get_news(limit: int = 120, category: str | None = None) -> list[dict]:
 
 def categories() -> list[str]:
     return ["all", "markets", "crypto", "macro", "general", "regulatory"]
+
+
+def symbol_sentiment(symbol: str) -> dict:
+    """Live headline-sentiment summary for one ticker — see providers/sentiment.py
+    for why this is deliberately NOT part of the backtested factor model.
+
+    Scans the WHOLE aggregated feed, not a truncated slice: `get_news`'s limit
+    cuts from the tail, which drops the later-listed feeds (Seeking Alpha,
+    Investing.com, NYT...) — with limit=200 that silently zeroed out symbols
+    whose only coverage lived in those feeds."""
+    return sentiment.symbol_sentiment(symbol, get_news(limit=10_000))
