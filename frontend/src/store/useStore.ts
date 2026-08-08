@@ -10,7 +10,7 @@ export type PanelType =
   | "risk" | "sectors" | "correlation" | "compare" | "seasonality" | "maxpain" | "ivsurface"
   | "dividends" | "insiders" | "funding" | "strategy" | "analysts"
   | "orderbook" | "globalbook" | "tape"
-  | "keystats" | "holders" | "earnings" | "movers" | "marketoverview";
+  | "keystats" | "holders" | "earnings" | "movers" | "marketoverview" | "copilot";
 
 export interface PanelInstance {
   id: string;
@@ -73,7 +73,8 @@ export const PANEL_TITLES: Record<PanelType, string> = {
   predict2: "★ Model Prediction",
   calendar: "Earnings Calendar", risk: "Risk Analytics", sectors: "Sector Heatmap",
   correlation: "Correlation Matrix", compare: "Compare", seasonality: "Seasonality",
-  maxpain: "Max Pain / OI", ivsurface: "IV Surface", dividends: "Dividends", insiders: "Insider Trading",
+  maxpain: "Max Pain / OI", ivsurface: "IV Surface", copilot: "★ Copilot",
+  dividends: "Dividends", insiders: "Insider Trading",
   funding: "Crypto Funding", strategy: "Options Strategy", analysts: "Analyst Ratings",
   orderbook: "Order Book", globalbook: "Global Order Book", tape: "Market Tape",
   keystats: "Key Statistics", holders: "Ownership", earnings: "Earnings",
@@ -84,14 +85,14 @@ export const PANEL_TITLES: Record<PanelType, string> = {
 const PANEL_W: Partial<Record<PanelType, number>> = {
   chart: 6, cryptochart: 6, compare: 6, backtest: 6, strategy: 6,
   portfolio: 6, seasonality: 6, correlation: 5, macro: 5, news: 5, audit: 5,
-  ranker: 6, ivsurface: 6,
+  ranker: 6, ivsurface: 6, copilot: 5,
 };
 
 // Default row height. Every panel used to open at h=8, which clipped the
 // content-dense ones (the IV surface's expiry×moneyness grid showed a single
 // row before the user had to resize it by hand).
 const PANEL_H: Partial<Record<PanelType, number>> = {
-  ivsurface: 13, ranker: 16, audit: 12, strategy: 11, predictor: 12,
+  ivsurface: 13, ranker: 16, audit: 12, strategy: 11, predictor: 12, copilot: 14,
 };
 const DEFAULT_H = 8;
 

@@ -32,9 +32,25 @@ Add any panel from the **+ Panel** menu. All panels are draggable / resizable (r
 | **★ Factor Ranker** | cross-sectional factor model (linear + GBT), walk-forward IC/decile-spread/Deflated-Sharpe, risk-managed + diversified-sleeve backtests, and a **paper-only autotrader** rebalancer | OpenTerminal | model |
 | **★ Model Prediction** | one stock's rank/percentile/expected-edge call from the Factor Ranker's model, plus its factor profile | OpenTerminal | model |
 | **Predictor Reality Check** | walk-forward audit of the Predictor's own past calls — honest accuracy by conviction tier, which signals helped vs misled | OpenTerminal | model |
+| **IV Surface** | implied vol across strikes × expiries, ATM term structure, 90/110 skew | yfinance + local BS | `~15m` |
+| **★ Copilot** | natural-language Q&A grounded in this terminal's live data | Anthropic† | — |
 | **Command palette** | `⌘K`, Bloomberg-style `AAPL DES` / `BTC GP` | — | — |
 
 \* Macro / yield curve need a free `FRED_API_KEY` (the panel shows how to add it).
+
+† **The Copilot is the one panel that isn't free.** It needs `ANTHROPIC_API_KEY` in
+`.env` (get one at console.anthropic.com) and bills per request — everything else in
+this terminal stays $0/month. The panel greys out with setup instructions until the
+key is set. The key is read only by the Python backend and never reaches the
+renderer, same as the Alpaca keys.
+
+The copilot answers **only** from live tool calls against this terminal's own
+providers — quotes, overview/key stats, statements, price history, the factor
+model, news sentiment, and your paper portfolio — and each reply lists which of
+those it used. It is prompted to pass through the model's own caveats (IEX-only
+coverage, delayed options, the factor model's failed significance gate) rather
+than quoting flattering headline numbers, and it has **no order-placing tool** by
+design: trading stays behind the Trade panel and the autotrader's confirm step.
 
 > **Disclaimer:** the Predictor, Factor Ranker, Model Prediction, and Backtester are transparent statistical tools for research, **not investment advice**. All trading — including the autotrader — defaults to the Alpaca **paper** endpoint and requires an explicit confirmation before it sends an order.
 

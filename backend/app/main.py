@@ -17,7 +17,7 @@ from app.routers import (equities, crypto, macro, news, portfolio, system,
                          backtest, predictor, calendar, risk, sectors, correlation,
                          compare, seasonality, dividends, insiders, funding,
                          strategy, analysts, search, company, markets, audit,
-                         ranker, predict2, autotrader)
+                         ranker, predict2, autotrader, copilot)
 from app.realtime.crypto_ws import hub
 from app.realtime.trades_ws import crypto_trades, equity_trades, order_flow
 from app.realtime.orderbook_ws import hub as book_hub
@@ -39,7 +39,7 @@ for r in (system, equities, crypto, macro, news, portfolio,
           fundamentals, forex, options, filings, alerts, screener, backtest,
           predictor, calendar, risk, sectors, correlation, compare, seasonality,
           dividends, insiders, funding, strategy, analysts, search,
-          company, markets, audit, ranker, predict2, autotrader):
+          company, markets, audit, ranker, predict2, autotrader, copilot):
     app.include_router(r.router)
 
 

@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     finnhub_api_key: str | None = None
     tiingo_api_key: str | None = None
     alphavantage_api_key: str | None = None
+    anthropic_api_key: str | None = None   # AI copilot panel
 
     # ─── App ───
     host: str = "127.0.0.1"
@@ -50,6 +51,7 @@ class Settings(BaseSettings):
             "fred": bool(self.fred_api_key),
             "finnhub": bool(self.finnhub_api_key),
             "tiingo": bool(self.tiingo_api_key),
+            "anthropic": bool(self.anthropic_api_key),
             "alphavantage": bool(self.alphavantage_api_key),
             "yfinance": True,   # no key required
             "coinbase": True,

@@ -39,6 +39,7 @@ import { ComparePanel } from "./panels/ComparePanel";
 import { SeasonalityPanel } from "./panels/SeasonalityPanel";
 import { MaxPainPanel } from "./panels/MaxPainPanel";
 import { IVSurfacePanel } from "./panels/IVSurfacePanel";
+import { CopilotPanel } from "./panels/CopilotPanel";
 import { DividendsPanel } from "./panels/DividendsPanel";
 import { InsidersPanel } from "./panels/InsidersPanel";
 import { FundingPanel } from "./panels/FundingPanel";
@@ -100,6 +101,7 @@ const PANEL_COMPONENTS: Record<PanelType, (props: { panelId?: string }) => JSX.E
   seasonality: SeasonalityPanel,
   maxpain: MaxPainPanel,
   ivsurface: IVSurfacePanel,
+  copilot: CopilotPanel,
   dividends: DividendsPanel,
   insiders: InsidersPanel,
   funding: FundingPanel,

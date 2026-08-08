@@ -46,6 +46,13 @@ export interface Overview {
   website: string | null; source: string; freshness: Freshness;
 }
 export interface NewsItem { title: string; source: string; url: string; published: string | null; summary: string | null; tickers: string[]; category?: string; sentiment?: number | null; sentiment_hits?: number | null; }
+export interface CopilotMsg { role: "user" | "assistant"; content: string; }
+export interface CopilotReply {
+  answer?: string; error?: string; refused?: boolean; truncated?: boolean;
+  model?: string;
+  trace?: { tool: string; input: Record<string, unknown>; error: boolean }[];
+  usage?: { input: number; output: number };
+}
 export interface IVSurfaceRow {
   expiration: string; days_to_exp: number; atm_iv: number;
   skew_pts: number | null; ivs: (number | null)[];
@@ -113,6 +120,9 @@ export const api = {
   news: (limit = 120, category?: string) => get<NewsItem[]>(`/api/news?limit=${limit}${category && category !== "all" ? `&category=${category}` : ""}`),
   newsSentiment: (s: string) => get<SymbolSentiment>(`/api/news/sentiment/${s}`),
   ivSurface: (s: string) => get<IVSurface>(`/api/options/surface/${s}`),
+  copilotStatus: () => get<{ available: boolean; model: string }>("/api/copilot/status"),
+  copilotChat: (messages: CopilotMsg[]) =>
+    post<CopilotReply>("/api/copilot/chat", { messages }),
   yieldCurve: () => get<{ curve: CurvePoint[]; source: string; freshness: string }>("/api/macro/yield-curve"),
   macroDashboard: () => get<MacroSeries[]>("/api/macro/dashboard"),
   account: () => get<Account>("/api/portfolio/account"),
