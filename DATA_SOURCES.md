@@ -13,6 +13,9 @@ Per-asset map of the **free** providers OpenTerminal uses, what's free, freshnes
 | News | CNBC / MarketWatch / Yahoo / SEC RSS | No | Headlines, links, light ticker tagging | `LIVE-ish` | Public RSS; de-duped in-app |
 | Portfolio | **Alpaca** paper trading API | Yes — in hand | Account equity, positions, P&L | `LIVE` | Paper endpoint only by default |
 
+## Quant research engine
+The cross-sectional Factor Ranker / Model Prediction / Predictor Reality Check panels (see README's "Quant research engine" section) run entirely on data already listed above — a ~360-name `yf.download` bulk panel (equities, EOD) cached to disk once/day, plus the same defensive/trend ETF sets. No additional keys or providers; the model/backtest computation itself (scikit-learn, scipy) is local, not a data source.
+
 ## Keys you have
 - **Alpaca paper** (`ALPACA_API_KEY` / `ALPACA_SECRET_KEY`) — wired as the primary live equities source **and** the portfolio panel.
 

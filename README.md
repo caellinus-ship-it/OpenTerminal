@@ -29,11 +29,30 @@ Add any panel from the **+ Panel** menu. All panels are draggable / resizable (r
 | **Alerts** | price alerts + **desktop notifications** when crossed | — | `LIVE` |
 | **Portfolio** | Alpaca **paper** account, positions, P&L | Alpaca | `LIVE` |
 | **Trade · Paper** | submit/cancel **paper** orders | Alpaca | `LIVE` |
+| **★ Factor Ranker** | cross-sectional factor model (linear + GBT), walk-forward IC/decile-spread/Deflated-Sharpe, risk-managed + diversified-sleeve backtests, and a **paper-only autotrader** rebalancer | OpenTerminal | model |
+| **★ Model Prediction** | one stock's rank/percentile/expected-edge call from the Factor Ranker's model, plus its factor profile | OpenTerminal | model |
+| **Predictor Reality Check** | walk-forward audit of the Predictor's own past calls — honest accuracy by conviction tier, which signals helped vs misled | OpenTerminal | model |
 | **Command palette** | `⌘K`, Bloomberg-style `AAPL DES` / `BTC GP` | — | — |
 
 \* Macro / yield curve need a free `FRED_API_KEY` (the panel shows how to add it).
 
-> **Disclaimer:** the Predictor and Backtester are transparent statistical tools for research, **not investment advice**. All trading defaults to the Alpaca **paper** endpoint.
+> **Disclaimer:** the Predictor, Factor Ranker, Model Prediction, and Backtester are transparent statistical tools for research, **not investment advice**. All trading — including the autotrader — defaults to the Alpaca **paper** endpoint and requires an explicit confirmation before it sends an order.
+
+## Quant research engine
+
+Beyond the single-asset Predictor, `backend/app/providers/{universe,xsection,model,portfolio_engine,sleeves,validation,ranker,audit}.py` implement a cross-sectional equity research pipeline over a ~360-name liquid US universe:
+
+- **`xsection.py`** — point-in-time factor panel (momentum, vol, liquidity, reversal…) and walk-forward evaluation (Rank IC, decile spread, long-short Sharpe).
+- **`model.py`** — a walk-forward, purged+embargoed gradient-boosted-tree model (`HistGradientBoostingRegressor`) as an alternative to the linear factor composite.
+- **`portfolio_engine.py`** — turns the ranking signal into a risk-managed book: inverse-vol weighting, SPY-200dma trend overlay, vol targeting, partial beta hedge, dual-momentum defensive sleeve for idle cash.
+- **`sleeves.py`** — blends four low-correlation return streams (long equity, market-neutral long-short, defensive, cross-asset trend) into one diversified book.
+- **`validation.py`** — Deflated Sharpe Ratio / probability-of-backtest-overfitting checks, so every backtest reports whether its edge survives multiple-testing adjustment instead of just showing the flattering number.
+- **`audit.py`** — iterates the Predictor against its own walk-forward history: which signals helped vs misled, and the honest accuracy at each conviction tier.
+- **`autotrader.py`** — a **paper-only** rebalancer that holds the model's top-N picks with a 3% portfolio drawdown stop. `rebalance(dry_run=True)` (the default) only plans; sending real paper orders requires `dry_run=false` **and** an explicit confirm in the Factor Ranker panel's "Execute" button, which stays disabled until a fresh plan exists.
+
+Every backtest/ranking response carries an honest disclaimer field (edge size, Deflated Sharpe significance, survivorship-bias caveat) — surface it in the UI rather than trusting the headline Sharpe alone.
+
+`backend/research/*.py` are standalone dev scripts (`run_model.py`, `run_portfolio.py`, `run_sleeves.py`, `run_audit.py`, `run_xs.py`, `run_improve.py`, `plot_portfolio.py`, `agree.py`) used to develop/tune the above — not imported by the running app, run them directly with the backend venv for offline research.
 
 ## Architecture
 
@@ -42,7 +61,7 @@ Electron shell (Node)
   └─ React + TS + Vite frontend  ──REST/WS──┐
                                             ▼
   └─ spawns Python FastAPI backend (sidecar, :8717)
-        ├─ providers/  equities · crypto · macro · news · portfolio
+        ├─ providers/  equities · crypto · macro · news · portfolio · quant research engine (see above)
         ├─ realtime/   Coinbase WS → /ws/crypto fan-out
         └─ cache/      DuckDB history + TTL memory cache + rate guards
 ```
