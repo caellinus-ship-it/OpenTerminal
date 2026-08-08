@@ -1,0 +1,30 @@
+# ─── Secrets ───
+.env
+.env.local
+*.key
+
+# ─── Python ───
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# ─── Data / cache ───
+backend/data/*.duckdb
+backend/data/*.sqlite
+backend/data/*.parquet
+backend/data/cache/
+
+# ─── Node / frontend ───
+node_modules/
+frontend/dist/
+electron/dist/
+dist-electron/
+*.log
+
+# ─── OS / editor ───
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,9 @@
+{
+  "n": 50,
+  "mean_hc_accuracy": 62.85,
+  "mean_oos_hit": 51.35,
+  "mean_spread": 0.67,
+  "short_term_acc": 59.72,
+  "long_term_acc": 65.98,
+  "pct_above_60": 60.0
+}

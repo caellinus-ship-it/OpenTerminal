@@ -1,0 +1,96 @@
+@import "tailwindcss";
+@import "react-grid-layout/css/styles.css";
+@import "react-resizable/css/styles.css";
+
+/* ─── Dark "trading desk" theme tokens ─── */
+@theme {
+  --color-term-bg: #0a0b0e;
+  --color-term-panel: #111318;
+  --color-term-border: #1f2329;
+  --color-term-head: #161920;
+  --color-term-text: #d6dae0;
+  --color-term-dim: #6b7280;
+  --color-term-accent: #f5a623;
+  --color-term-up: #16c784;
+  --color-term-down: #ea3943;
+  --font-mono: "SF Mono", "Menlo", "Consolas", monospace;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--color-term-bg);
+  color: var(--color-term-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* numeric cells: tabular figures for alignment */
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* react-grid-layout polish */
+.react-grid-item.react-grid-placeholder { background: var(--color-term-accent); opacity: 0.18; border-radius: 8px; }
+.react-grid-item { transition: box-shadow 120ms ease; }
+.react-grid-item:hover { box-shadow: 0 0 0 1px rgba(245,166,35,0.18); border-radius: 8px; }
+
+/* Resize handles — override the library's rotated SVG arrows (which stuck out
+   past the panel) with clean, in-bounds handles on all 8 directions. */
+.react-grid-item > .react-resizable-handle {
+  z-index: 6;
+  background-image: none;   /* drop the faint library SVG arrow */
+  transform: none;          /* drop the rotation that pushed handles outside */
+  margin: 0; padding: 0;
+  width: auto; height: auto;
+}
+/* Edge handles: full-length grab strips flush with each edge. */
+.react-grid-item > .react-resizable-handle-e { top: 8px; bottom: 8px; right: 0; width: 8px; cursor: ew-resize; }
+.react-grid-item > .react-resizable-handle-w { top: 8px; bottom: 8px; left: 0;  width: 8px; cursor: ew-resize; }
+.react-grid-item > .react-resizable-handle-s { left: 8px; right: 8px; bottom: 0; height: 8px; cursor: ns-resize; }
+.react-grid-item > .react-resizable-handle-n { left: 8px; right: 8px; top: 0;    height: 8px; cursor: ns-resize; }
+/* Corner handles: small square grab zones. */
+.react-grid-item > .react-resizable-handle-se { right: 0; bottom: 0; width: 14px; height: 14px; cursor: se-resize; }
+.react-grid-item > .react-resizable-handle-sw { left: 0;  bottom: 0; width: 14px; height: 14px; cursor: sw-resize; }
+.react-grid-item > .react-resizable-handle-ne { right: 0; top: 0;    width: 14px; height: 14px; cursor: ne-resize; }
+.react-grid-item > .react-resizable-handle-nw { left: 0;  top: 0;    width: 14px; height: 14px; cursor: nw-resize; }
+/* Visible grip only on the SE corner. */
+.react-grid-item > .react-resizable-handle-se::after {
+  content: "";
+  position: absolute;
+  right: 3px; bottom: 3px;
+  width: 7px; height: 7px;
+  border-right: 2px solid var(--color-term-dim);
+  border-bottom: 2px solid var(--color-term-dim);
+}
+.react-grid-item:hover > .react-resizable-handle-se::after { border-color: var(--color-term-accent); }
+/* Highlight the whole panel edge area subtly on hover so handles are findable. */
+.react-grid-item:hover { outline: 1px solid transparent; }
+
+/* Drag handle: never select text on the header — this is what makes the panel
+   drag instead of highlighting when you press and move on it. */
+.panel-drag {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  touch-action: none;
+}
+.panel-drag:active { cursor: grabbing; }
+.react-grid-item.react-draggable-dragging {
+  transition: none !important;
+  z-index: 100;
+  cursor: grabbing;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.react-grid-item.resizing { z-index: 100; opacity: 0.9; }
+
+/* Rolling ticker marquee */
+@keyframes ticker-roll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.ticker-roll { animation: ticker-roll 60s linear infinite; }
+.ticker-track:hover .ticker-roll { animation-play-state: paused; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2a2f37; border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }

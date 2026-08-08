@@ -1,0 +1,29 @@
+from fastapi import APIRouter, HTTPException
+
+from app.providers import options
+
+router = APIRouter(prefix="/api/options", tags=["options"])
+
+
+@router.get("/expirations/{symbol}")
+def expirations(symbol: str):
+    try:
+        return {"symbol": symbol.upper(), "expirations": options.list_expirations(symbol)}
+    except Exception as e:
+        raise HTTPException(502, f"expirations failed: {e}")
+
+
+@router.get("/chain/{symbol}")
+def chain(symbol: str, expiration: str | None = None):
+    try:
+        return options.get_chain(symbol, expiration)
+    except Exception as e:
+        raise HTTPException(502, f"chain failed: {e}")
+
+
+@router.get("/maxpain/{symbol}")
+def maxpain(symbol: str, expiration: str | None = None):
+    try:
+        return options.max_pain(symbol, expiration)
+    except Exception as e:
+        raise HTTPException(502, f"max-pain failed: {e}")

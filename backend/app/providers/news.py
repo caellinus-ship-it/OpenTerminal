@@ -1,0 +1,137 @@
+"""Aggregated financial news from many free RSS/Atom feeds (no key).
+
+Fetched in parallel, de-duped, lightly ticker-tagged, category-labeled.
+"""
+from __future__ import annotations
+
+import re
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+
+import httpx
+
+from app.cache.store import memory
+from app.models.schemas import NewsItem
+
+# (source name, url, category)
+_FEEDS = [
+    ("CNBC", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114", "markets"),
+    ("CNBC Markets", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258", "markets"),
+    ("CNBC Finance", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664", "markets"),
+    ("MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories", "markets"),
+    ("MarketWatch RT", "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines", "markets"),
+    ("MarketWatch Pulse", "https://feeds.content.dowjones.io/public/rss/mw_marketpulse", "markets"),
+    ("Yahoo Finance", "https://finance.yahoo.com/news/rssindex", "markets"),
+    ("Nasdaq", "https://www.nasdaq.com/feed/rssoutbound?category=Markets", "markets"),
+    ("Seeking Alpha", "https://seekingalpha.com/feed.xml", "markets"),
+    ("Investing.com", "https://www.investing.com/rss/news_25.rss", "markets"),
+    ("NYT Business", "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml", "general"),
+    ("NYT Economy", "https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml", "macro"),
+    ("FT", "https://www.ft.com/rss/home", "general"),
+    ("Guardian Business", "https://www.theguardian.com/uk/business/rss", "general"),
+    ("BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml", "general"),
+    ("SEC Press", "https://www.sec.gov/news/pressreleases.rss", "regulatory"),
+    ("Federal Reserve", "https://www.federalreserve.gov/feeds/press_all.xml", "macro"),
+    ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/", "crypto"),
+    ("Cointelegraph", "https://cointelegraph.com/rss", "crypto"),
+    ("Decrypt", "https://decrypt.co/feed", "crypto"),
+]
+
+_TICKER_RE = re.compile(r"\b([A-Z]{2,5})\b")
+_COMMON = {"THE", "A", "AND", "FOR", "CEO", "CFO", "USA", "GDP", "CPI", "FED",
+           "ETF", "IPO", "SEC", "AI", "EU", "UK", "US", "Q1", "Q2", "Q3", "Q4",
+           "NYSE", "NEW", "NOW", "CEO", "USD", "ATH", "DOW", "ESG", "WSJ", "FT",
+           "BBC", "NYT", "I", "II", "III", "OK", "ON", "IN", "OF", "TO", "VS"}
+_HEADERS = {"User-Agent": "Mozilla/5.0 (OpenTerminal personal research)"}
+
+
+def _tag_tickers(title: str) -> list[str]:
+    found = {m for m in _TICKER_RE.findall(title) if m not in _COMMON}
+    return sorted(found)[:4]
+
+
+def _text(el, *names):
+    for n in names:
+        v = el.findtext(n)
+        if v:
+            return v.strip()
+    # Atom link is an attribute
+    for child in el:
+        if child.tag.endswith("link") and child.get("href"):
+            return child.get("href")
+    return ""
+
+
+def _parse_feed(name: str, category: str, xml: str) -> list[NewsItem]:
+    out: list[NewsItem] = []
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return out
+    # RSS <item> and Atom <entry>
+    entries = list(root.iter("item")) or [e for e in root.iter() if e.tag.endswith("entry")]
+    for item in entries:
+        title = _text(item, "title")
+        # link: RSS <link> text, Atom <link href>
+        link = ""
+        lt = item.findtext("link")
+        if lt and lt.strip():
+            link = lt.strip()
+        else:
+            for ch in item:
+                if ch.tag.endswith("link") and ch.get("href"):
+                    link = ch.get("href"); break
+        if not title or not link:
+            continue
+        summary = _text(item, "description", "summary") or _text(item, "{http://www.w3.org/2005/Atom}summary")
+        pub = _text(item, "pubDate", "published", "updated", "{http://purl.org/dc/elements/1.1/}date")
+        out.append(NewsItem(
+            title=title, source=name, url=link,
+            published=pub or None, summary=(summary[:280] or None),
+            tickers=_tag_tickers(title),
+        ))
+    return out
+
+
+def _fetch(client: httpx.Client, feed) -> list[NewsItem]:
+    name, url, cat = feed
+    try:
+        r = client.get(url)
+        r.raise_for_status()
+        items = _parse_feed(name, cat, r.text)
+        for it in items:
+            it.tickers = it.tickers  # noop keep
+        # stash category on the model via tickers? No — add attr
+        for it in items:
+            setattr(it, "_category", cat)
+        return items
+    except Exception:
+        return []
+
+
+def get_news(limit: int = 120, category: str | None = None) -> list[dict]:
+    def produce() -> list[dict]:
+        items: list[NewsItem] = []
+        with httpx.Client(timeout=8.0, headers=_HEADERS, follow_redirects=True) as c:
+            with ThreadPoolExecutor(max_workers=12) as ex:
+                for res in ex.map(lambda f: _fetch(c, f), _FEEDS):
+                    items.extend(res)
+        seen, deduped = set(), []
+        for it in items:
+            k = it.title.lower()[:80]
+            if k in seen:
+                continue
+            seen.add(k)
+            d = it.model_dump()
+            d["category"] = getattr(it, "_category", "markets")
+            deduped.append(d)
+        return deduped
+
+    allitems = memory.cached("news:agg", 45, produce)
+    if category and category != "all":
+        allitems = [x for x in allitems if x.get("category") == category]
+    return allitems[:limit]
+
+
+def categories() -> list[str]:
+    return ["all", "markets", "crypto", "macro", "general", "regulatory"]

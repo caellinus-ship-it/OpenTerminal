@@ -1,0 +1,27 @@
+{
+  "name": "openterminal",
+  "version": "0.1.0",
+  "description": "OpenTerminal — a self-hosted, free Bloomberg-style multi-asset terminal",
+  "main": "electron/main.js",
+  "scripts": {
+    "backend": "cd backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8717",
+    "frontend": "cd frontend && npm run dev",
+    "frontend:build": "cd frontend && npm run build",
+    "dev": "concurrently -k -n vite,electron -c cyan,magenta \"npm run frontend\" \"wait-on tcp:5273 && electron .\"",
+    "start": "electron .",
+    "build:app": "npm run frontend:build && electron-builder"
+  },
+  "build": {
+    "appId": "com.openterminal.app",
+    "productName": "OpenTerminal",
+    "files": ["electron/**", "frontend/dist/**"],
+    "extraResources": [{ "from": "backend", "to": "backend", "filter": ["**/*", "!.venv/**", "!data/**"] }],
+    "mac": { "category": "public.app-category.finance", "target": "dmg" }
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "wait-on": "^8.0.0"
+  }
+}
