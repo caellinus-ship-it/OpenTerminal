@@ -1,8 +1,17 @@
 from fastapi import APIRouter, HTTPException
 
-from app.providers import macro
+from app.providers import macro, volregime
 
 router = APIRouter(prefix="/api/macro", tags=["macro"])
+
+
+@router.get("/vol-regime")
+def vol_regime(period: str = "2y"):
+    """VIX term structure — contango vs backwardation."""
+    try:
+        return volregime.vol_regime(period)
+    except Exception as e:
+        raise HTTPException(502, f"vol regime failed: {e}")
 
 
 @router.get("/series/{series_id}")
