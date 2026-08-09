@@ -38,6 +38,7 @@ const CATEGORIES: Category[] = [
       { type: "options", label: "Option Chain", desc: "Greeks + IV" },
       { type: "maxpain", label: "Max Pain / OI", desc: "Open-interest ladder" },
       { type: "ivsurface", label: "IV Surface", desc: "Vol across strikes × expiries" },
+      { type: "gex", label: "★ Gamma Exposure", desc: "Dealer gamma + flip point" },
       { type: "strategy", label: "Strategy", desc: "Spreads + payoff diagram" },
     ],
   },

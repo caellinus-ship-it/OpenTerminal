@@ -104,6 +104,133 @@ def _f(v):
         return None
 
 
+def _bs_gamma(spot: float, strike: float, t: float, iv: float,
+              r: float = _RISK_FREE) -> float:
+    """Black-Scholes gamma, unrounded. Same formula as _greeks but callable at an
+    arbitrary spot so the zero-gamma level can be solved for numerically."""
+    if not (spot and strike and iv) or t <= 0 or iv <= 0:
+        return 0.0
+    d1 = (math.log(spot / strike) + (r + 0.5 * iv * iv) * t) / (iv * math.sqrt(t))
+    return _norm_pdf(d1) / (spot * iv * math.sqrt(t))
+
+
+def _net_gex_at(rows: list[dict], spot: float) -> float:
+    """Net dealer gamma exposure ($ per 1% move) if spot were `spot`."""
+    total = 0.0
+    for r in rows:
+        g = _bs_gamma(spot, r["strike"], r["t"], r["iv"])
+        total += r["sign"] * g * r["oi"] * 100 * spot * spot * 0.01
+    return total
+
+
+def gamma_exposure(symbol: str, expiration: str | None = None,
+                   min_oi: int = 1) -> dict:
+    """Dealer gamma exposure by strike, plus the zero-gamma flip level.
+
+    Sign convention (the standard retail one, and an ASSUMPTION — surfaced in
+    the UI): dealers are assumed long call gamma and short put gamma. Nobody
+    outside the dealers knows the true book, so this models positioning rather
+    than observing it.
+
+    Units: $ of dealer gamma per 1% move in the underlying
+    (gamma x OI x 100 x spot^2 x 0.01).
+    """
+    symbol = symbol.upper()
+    key = f"opt:gex:{symbol}:{expiration or 'next'}:{min_oi}"
+
+    def produce() -> dict:
+        chain = get_chain(symbol, expiration)
+        spot = chain.get("spot")
+        if not spot:
+            return {"symbol": symbol, "error": "no chain data"}
+        days = chain.get("days_to_exp") or 0
+        t = max(days, 1) / 365.0        # floor at a day; 0-DTE gamma explodes
+
+        rows, by_strike = [], {}
+        for side, sign, chain_rows in (("call", 1, chain.get("calls", [])),
+                                       ("put", -1, chain.get("puts", []))):
+            for o in chain_rows:
+                oi, iv, k = o.get("open_interest"), o.get("iv"), o.get("strike")
+                if not k or not oi or oi < min_oi or not iv:
+                    continue
+                iv_dec = iv / 100.0
+                if not (0.02 <= iv_dec <= 3.0):
+                    continue          # same junk filter the IV surface uses
+                rows.append({"strike": k, "oi": oi, "iv": iv_dec,
+                             "t": t, "sign": sign})
+                g = _bs_gamma(spot, k, t, iv_dec)
+                gex = sign * g * oi * 100 * spot * spot * 0.01
+                b = by_strike.setdefault(k, {"strike": k, "call_gex": 0.0,
+                                             "put_gex": 0.0, "call_oi": 0,
+                                             "put_oi": 0})
+                b[f"{side}_gex"] += gex
+                b[f"{side}_oi"] += oi
+
+        if not rows:
+            return {"symbol": symbol, "error": "no strikes with open interest"}
+
+        strikes = sorted(by_strike.values(), key=lambda x: x["strike"])
+        for b in strikes:
+            b["net_gex"] = round(b["call_gex"] + b["put_gex"], 2)
+            b["call_gex"] = round(b["call_gex"], 2)
+            b["put_gex"] = round(b["put_gex"], 2)
+
+        total = _net_gex_at(rows, spot)
+
+        # Zero-gamma level: scan a grid +/-25% around spot and bisect the first
+        # sign change, RECOMPUTING gamma at each candidate spot. Reading the
+        # crossover off a cumulative-sum-at-current-spot curve is a different
+        # quantity and a common way these panels get it wrong.
+        flip = None
+        lo, hi = spot * 0.75, spot * 1.25
+        n = 60
+        prev_s = lo
+        prev_v = _net_gex_at(rows, lo)
+        for i in range(1, n + 1):
+            s = lo + (hi - lo) * i / n
+            v = _net_gex_at(rows, s)
+            if prev_v == 0:
+                flip = round(prev_s, 2)
+                break
+            if (prev_v < 0) != (v < 0):
+                for _ in range(40):                      # bisect to convergence
+                    mid = (prev_s + s) / 2
+                    mv = _net_gex_at(rows, mid)
+                    if (prev_v < 0) != (mv < 0):
+                        s, v = mid, mv
+                    else:
+                        prev_s, prev_v = mid, mv
+                flip = round((prev_s + s) / 2, 2)
+                break
+            prev_s, prev_v = s, v
+
+        top = sorted(strikes, key=lambda b: -abs(b["net_gex"]))[:8]
+        return {
+            "symbol": symbol, "spot": spot,
+            "expiration": chain.get("expiration"),
+            "expirations": chain.get("expirations", []),
+            "days_to_exp": days,
+            "total_gex": round(total, 2),
+            "regime": "positive" if total > 0 else "negative",
+            "flip_point": flip,
+            "strikes": strikes,
+            "top_strikes": top,
+            "source": "yfinance chain OI + local BS gamma",
+            "freshness": "~15m DELAYED",
+            "disclaimer": (
+                "Dealer positioning MODEL, not an observation — it assumes "
+                "dealers are long call gamma and short put gamma, which nobody "
+                "outside the dealers can verify. Positive total = dealers hedge "
+                "against moves (vol suppressed, mean-reverting); negative = they "
+                "hedge with moves (vol amplified). Read it as a volatility-regime "
+                "gauge, NOT a directional signal. Delayed chain data; gamma "
+                "computed locally at a flat 4.3% risk-free rate."
+            ),
+        }
+
+    return memory.cached(key, 300, produce)
+
+
 def _surface_points(chain: dict, min_oi: int, min_iv: float, max_iv: float
                     ) -> tuple[list[dict], int]:
     """OTM-side IV points for one expiration, with the junk filtered out.

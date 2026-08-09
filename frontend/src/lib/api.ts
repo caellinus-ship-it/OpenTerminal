@@ -53,6 +53,16 @@ export interface CopilotReply {
   trace?: { tool: string; input: Record<string, unknown>; error: boolean }[];
   usage?: { input: number; output: number };
 }
+export interface GexStrike {
+  strike: number; call_gex: number; put_gex: number; net_gex: number;
+  call_oi: number; put_oi: number;
+}
+export interface GexData {
+  symbol: string; spot: number; expiration: string | null; expirations: string[];
+  days_to_exp: number; total_gex: number; regime: "positive" | "negative";
+  flip_point: number | null; strikes: GexStrike[]; top_strikes: GexStrike[];
+  source: string; freshness: Freshness; disclaimer: string; error?: string;
+}
 export interface IVSurfaceRow {
   expiration: string; days_to_exp: number; atm_iv: number;
   skew_pts: number | null; ivs: (number | null)[];
@@ -120,6 +130,8 @@ export const api = {
   news: (limit = 120, category?: string) => get<NewsItem[]>(`/api/news?limit=${limit}${category && category !== "all" ? `&category=${category}` : ""}`),
   newsSentiment: (s: string) => get<SymbolSentiment>(`/api/news/sentiment/${s}`),
   ivSurface: (s: string) => get<IVSurface>(`/api/options/surface/${s}`),
+  gex: (s: string, exp?: string) =>
+    get<GexData>(`/api/options/gex/${s}${exp ? `?expiration=${exp}` : ""}`),
   copilotStatus: () => get<{ available: boolean; model: string }>("/api/copilot/status"),
   copilotChat: (messages: CopilotMsg[]) =>
     post<CopilotReply>("/api/copilot/chat", { messages }),

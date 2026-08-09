@@ -30,6 +30,14 @@ def surface(symbol: str, max_expirations: int = 8, min_oi: int = 10):
         raise HTTPException(502, f"iv surface failed: {e}")
 
 
+@router.get("/gex/{symbol}")
+def gex(symbol: str, expiration: str | None = None, min_oi: int = 1):
+    try:
+        return options.gamma_exposure(symbol, expiration, min_oi)
+    except Exception as e:
+        raise HTTPException(502, f"gamma exposure failed: {e}")
+
+
 @router.get("/maxpain/{symbol}")
 def maxpain(symbol: str, expiration: str | None = None):
     try:

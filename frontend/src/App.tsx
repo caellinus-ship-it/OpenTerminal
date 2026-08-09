@@ -40,6 +40,7 @@ import { SeasonalityPanel } from "./panels/SeasonalityPanel";
 import { MaxPainPanel } from "./panels/MaxPainPanel";
 import { IVSurfacePanel } from "./panels/IVSurfacePanel";
 import { CopilotPanel } from "./panels/CopilotPanel";
+import { GexPanel } from "./panels/GexPanel";
 import { DividendsPanel } from "./panels/DividendsPanel";
 import { InsidersPanel } from "./panels/InsidersPanel";
 import { FundingPanel } from "./panels/FundingPanel";
@@ -61,7 +62,7 @@ import { fmtPrice, fmtPct, deltaClass } from "./lib/format";
 
 // Panels whose content is driven by a single ticker get a per-panel search bar.
 const EQUITY_SYMBOL_PANELS = new Set<PanelType>([
-  "overview", "fundamentals", "options", "maxpain", "ivsurface", "strategy",
+  "overview", "fundamentals", "options", "maxpain", "ivsurface", "gex", "strategy",
   "predictor", "audit", "predict2", "seasonality", "dividends", "insiders", "analysts",
   "filings", "backtest", "keystats", "holders", "earnings",
 ]);
@@ -101,6 +102,7 @@ const PANEL_COMPONENTS: Record<PanelType, (props: { panelId?: string }) => JSX.E
   seasonality: SeasonalityPanel,
   maxpain: MaxPainPanel,
   ivsurface: IVSurfacePanel,
+  gex: GexPanel,
   copilot: CopilotPanel,
   dividends: DividendsPanel,
   insiders: InsidersPanel,
