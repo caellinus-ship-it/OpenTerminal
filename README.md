@@ -126,6 +126,11 @@ npm run build:app     # -> dist/ .dmg (macOS)
 ## Data sources & limits
 See [`DATA_SOURCES.md`](./DATA_SOURCES.md). Everything is free; freshness is labeled honestly on every panel.
 
+## What to build next
+See [`ROADMAP.md`](./ROADMAP.md) — twelve proposed panels ranked by value ÷ effort,
+every one built on data this terminal already pulls. Each is labelled a *signal*, a
+*positioning read*, or *workflow*, so a good-looking panel can't launder a weak edge.
+
 ## Roadmap (remaining)
 - AI copilot (natural-language research over the data)
 - Multi-watchlist management + portfolio risk analytics (beta, VaR)
