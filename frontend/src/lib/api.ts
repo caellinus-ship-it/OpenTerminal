@@ -53,6 +53,18 @@ export interface CopilotReply {
   trace?: { tool: string; input: Record<string, unknown>; error: boolean }[];
   usage?: { input: number; output: number };
 }
+export interface VolRegimePoint {
+  date: string; ratio: number; vix: number; spx_drawdown_pct?: number;
+}
+export interface VolRegime {
+  as_of: string; vix_as_of: string; stale_days: number; is_stale: boolean;
+  vix: number; vix3m: number; ratio: number;
+  regime: "contango" | "backwardation"; stressed: boolean;
+  ratio_percentile: number; days_inverted_last_90: number;
+  pct_of_window_inverted: number; window: string;
+  series: VolRegimePoint[];
+  source: string; freshness: Freshness; disclaimer: string; error?: string;
+}
 export interface ModelDiffRow {
   symbol: string; market_value: number; unrealized_pl_pct: number;
   percentile: number; model_score: number; expected_edge_pct: number;
@@ -146,6 +158,8 @@ export const api = {
   news: (limit = 120, category?: string) => get<NewsItem[]>(`/api/news?limit=${limit}${category && category !== "all" ? `&category=${category}` : ""}`),
   newsSentiment: (s: string) => get<SymbolSentiment>(`/api/news/sentiment/${s}`),
   ivSurface: (s: string) => get<IVSurface>(`/api/options/surface/${s}`),
+  volRegime: (period = "2y") =>
+    get<VolRegime>(`/api/macro/vol-regime?period=${period}`),
   modelDiff: (horizon = 42) =>
     get<ModelDiff>(`/api/portfolio/model-diff?horizon=${horizon}`),
   gex: (s: string, exp?: string) =>

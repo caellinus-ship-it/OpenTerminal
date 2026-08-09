@@ -42,6 +42,7 @@ import { IVSurfacePanel } from "./panels/IVSurfacePanel";
 import { CopilotPanel } from "./panels/CopilotPanel";
 import { GexPanel } from "./panels/GexPanel";
 import { BookDiffPanel } from "./panels/BookDiffPanel";
+import { VolRegimePanel } from "./panels/VolRegimePanel";
 import { DividendsPanel } from "./panels/DividendsPanel";
 import { InsidersPanel } from "./panels/InsidersPanel";
 import { FundingPanel } from "./panels/FundingPanel";
@@ -105,6 +106,7 @@ const PANEL_COMPONENTS: Record<PanelType, (props: { panelId?: string }) => JSX.E
   ivsurface: IVSurfacePanel,
   gex: GexPanel,
   bookdiff: BookDiffPanel,
+  volregime: VolRegimePanel,
   copilot: CopilotPanel,
   dividends: DividendsPanel,
   insiders: InsidersPanel,
