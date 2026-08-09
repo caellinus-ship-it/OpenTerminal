@@ -15,6 +15,7 @@ const CATEGORIES: Category[] = [
   },
   {
     name: "Research", color: "#4da6ff", items: [
+      { type: "bookdiff", label: "★ Book vs Model", desc: "Where your book disagrees" },
       { type: "copilot", label: "★ Copilot", desc: "Ask questions about your data" },
       { type: "predictor", label: "★ Predictor", desc: "Multi-signal + Monte Carlo" },
       { type: "ranker", label: "★ Factor Ranker", desc: "Cross-sectional model + paper trading" },

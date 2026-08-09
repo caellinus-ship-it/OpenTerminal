@@ -1,9 +1,18 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.providers import portfolio
+from app.providers import portfolio, bookdiff
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
+
+
+@router.get("/model-diff")
+def model_diff(horizon: int = 42, engine: str = "linear", neutralize: bool = True):
+    """Where the live paper book disagrees with the factor model."""
+    try:
+        return bookdiff.model_diff(horizon, engine, neutralize)
+    except Exception as e:
+        raise HTTPException(502, f"model diff failed: {e}")
 
 
 class OrderRequest(BaseModel):

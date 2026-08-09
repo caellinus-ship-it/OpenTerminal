@@ -53,6 +53,22 @@ export interface CopilotReply {
   trace?: { tool: string; input: Record<string, unknown>; error: boolean }[];
   usage?: { input: number; output: number };
 }
+export interface ModelDiffRow {
+  symbol: string; market_value: number; unrealized_pl_pct: number;
+  percentile: number; model_score: number; expected_edge_pct: number;
+  bucket: string; verdict: string;
+}
+export interface ModelDiff {
+  as_of: string; horizon: number; engine: string; model: string;
+  universe_size: number; n_positions: number; n_rated: number; n_unrated: number;
+  n_disliked: number; n_liked: number;
+  pct_capital_model_likes: number; pct_capital_model_dislikes: number;
+  held: ModelDiffRow[]; disliked: ModelDiffRow[];
+  missing_longs: { symbol: string; percentile: number; expected_edge_pct: number }[];
+  unrated: { symbol: string; market_value: number; unrealized_pl_pct: number }[];
+  mean_rank_ic: number; dsr_significant: boolean;
+  disclaimer: string; error?: string;
+}
 export interface GexStrike {
   strike: number; call_gex: number; put_gex: number; net_gex: number;
   call_oi: number; put_oi: number;
@@ -130,6 +146,8 @@ export const api = {
   news: (limit = 120, category?: string) => get<NewsItem[]>(`/api/news?limit=${limit}${category && category !== "all" ? `&category=${category}` : ""}`),
   newsSentiment: (s: string) => get<SymbolSentiment>(`/api/news/sentiment/${s}`),
   ivSurface: (s: string) => get<IVSurface>(`/api/options/surface/${s}`),
+  modelDiff: (horizon = 42) =>
+    get<ModelDiff>(`/api/portfolio/model-diff?horizon=${horizon}`),
   gex: (s: string, exp?: string) =>
     get<GexData>(`/api/options/gex/${s}${exp ? `?expiration=${exp}` : ""}`),
   copilotStatus: () => get<{ available: boolean; model: string }>("/api/copilot/status"),
