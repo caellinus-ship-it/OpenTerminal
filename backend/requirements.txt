@@ -14,3 +14,4 @@ numpy>=1.26
 scipy>=1.11
 scikit-learn>=1.4
 anthropic>=0.69          # AI copilot panel; inert unless ANTHROPIC_API_KEY is set
+lxml>=5.0                # yfinance parses earnings-date tables with it

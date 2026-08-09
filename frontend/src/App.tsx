@@ -43,6 +43,7 @@ import { CopilotPanel } from "./panels/CopilotPanel";
 import { GexPanel } from "./panels/GexPanel";
 import { BookDiffPanel } from "./panels/BookDiffPanel";
 import { VolRegimePanel } from "./panels/VolRegimePanel";
+import { EarningsMovePanel } from "./panels/EarningsMovePanel";
 import { DividendsPanel } from "./panels/DividendsPanel";
 import { InsidersPanel } from "./panels/InsidersPanel";
 import { FundingPanel } from "./panels/FundingPanel";
@@ -66,7 +67,7 @@ import { fmtPrice, fmtPct, deltaClass } from "./lib/format";
 const EQUITY_SYMBOL_PANELS = new Set<PanelType>([
   "overview", "fundamentals", "options", "maxpain", "ivsurface", "gex", "strategy",
   "predictor", "audit", "predict2", "seasonality", "dividends", "insiders", "analysts",
-  "filings", "backtest", "keystats", "holders", "earnings",
+  "filings", "backtest", "keystats", "holders", "earnings", "earningsmove",
 ]);
 const CRYPTO_SYMBOL_PANELS = new Set<PanelType>(["cryptochart"]);
 // The unified Chart + Trade search both stocks and crypto in one list.
@@ -107,6 +108,7 @@ const PANEL_COMPONENTS: Record<PanelType, (props: { panelId?: string }) => JSX.E
   gex: GexPanel,
   bookdiff: BookDiffPanel,
   volregime: VolRegimePanel,
+  earningsmove: EarningsMovePanel,
   copilot: CopilotPanel,
   dividends: DividendsPanel,
   insiders: InsidersPanel,

@@ -65,6 +65,28 @@ export interface VolRegime {
   series: VolRegimePoint[];
   source: string; freshness: Freshness; disclaimer: string; error?: string;
 }
+export interface EarningsMoveRow {
+  date: string; timing: string; session_used: string;
+  move_pct: number; abs_move_pct: number;
+}
+export interface EarningsImplied {
+  expiration?: string; days_to_exp?: number; strike?: number; straddle?: number;
+  implied_move_pct?: number; spot?: number; covers_earnings?: boolean;
+  // Days between the announcement and the expiry. Large gaps mean the straddle
+  // is mostly ordinary time value, so `reliable` goes false and the backend
+  // withholds the verdict rather than publishing a misleading comparison.
+  days_expiry_after_earnings?: number | null; reliable?: boolean; error?: string;
+}
+export interface EarningsMove {
+  symbol: string; next_earnings: string | null; next_earnings_timing: string | null;
+  implied: EarningsImplied; history: EarningsMoveRow[]; n_quarters: number;
+  median_abs_move_pct: number; mean_abs_move_pct: number;
+  max_abs_move_pct: number; min_abs_move_pct: number;
+  up_quarters: number; down_quarters: number; unknown_timing_count: number;
+  exceeded_implied_count?: number; exceeded_implied_pct?: number;
+  implied_vs_median_pts?: number; premium_verdict?: string; implied_warning?: string;
+  source: string; freshness: Freshness; disclaimer: string; error?: string;
+}
 export interface ModelDiffRow {
   symbol: string; market_value: number; unrealized_pl_pct: number;
   percentile: number; model_score: number; expected_edge_pct: number;
@@ -210,6 +232,7 @@ export const api = {
     get<Comparison>(`/api/compare?symbols=${symbols.join(",")}&lookback=${lookback}`),
   seasonality: (s: string) => get<Seasonality>(`/api/seasonality/${s}`),
   maxPain: (s: string, exp?: string) => get<MaxPain>(`/api/options/maxpain/${s}${exp ? `?expiration=${exp}` : ""}`),
+  earningsMove: (s: string) => get<EarningsMove>(`/api/options/earnings-move/${s}`),
   dividends: (s: string) => get<Dividends>(`/api/dividends/${s}`),
   insiders: (s: string) => get<Insiders>(`/api/insiders/${s}`),
   fundingRates: () => get<FundingRates>("/api/funding/rates"),

@@ -41,6 +41,7 @@ const CATEGORIES: Category[] = [
       { type: "maxpain", label: "Max Pain / OI", desc: "Open-interest ladder" },
       { type: "ivsurface", label: "IV Surface", desc: "Vol across strikes × expiries" },
       { type: "gex", label: "★ Gamma Exposure", desc: "Dealer gamma + flip point" },
+      { type: "earningsmove", label: "★ Earnings Move", desc: "Implied vs actual move history" },
       { type: "strategy", label: "Strategy", desc: "Spreads + payoff diagram" },
     ],
   },

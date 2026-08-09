@@ -15,6 +15,13 @@ panel launder a weak edge.
 
 ## Tier 1 — build these first
 
+**Status: all four shipped.** Panels `★ Gamma Exposure`, `★ Book vs Model`,
+`★ Earnings Move`, `★ Vol Regime`. Two carry guards worth knowing about: Vol
+Regime flags when yfinance's `^VIX3M` feed lags spot VIX (it routinely does, by
+weeks), and Earnings Move withholds its rich/cheap verdict when the nearest
+expiry sits too far past the announcement for the straddle to be about the
+event at all.
+
 ### 1. Gamma Exposure (GEX) — *positioning read*
 **What:** Aggregate dealer gamma by strike — `Σ (OI × gamma × 100 × spot²)`, calls
 positive / puts negative — plotted against spot with the **zero-gamma flip point**

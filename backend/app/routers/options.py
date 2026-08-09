@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException
 
+from app.providers import earnings_move as earnings_move_provider
 from app.providers import options
 
 router = APIRouter(prefix="/api/options", tags=["options"])
@@ -44,3 +45,11 @@ def maxpain(symbol: str, expiration: str | None = None):
         return options.max_pain(symbol, expiration)
     except Exception as e:
         raise HTTPException(502, f"max-pain failed: {e}")
+
+
+@router.get("/earnings-move/{symbol}")
+def earnings_move(symbol: str, lookback: int = 12):
+    try:
+        return earnings_move_provider.earnings_move(symbol, lookback)
+    except Exception as e:
+        raise HTTPException(502, f"earnings move failed: {e}")
