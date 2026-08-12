@@ -13,8 +13,9 @@ this is a self-hosted app the user maintains, the loop is ~30 lines, and an
 explicit iteration cap matters when every tool call hits a rate-limited free
 data source.
 
-Read-only by design: there is no order-placing tool. Trading stays behind the
-Trade panel's explicit UI, and the autotrader behind its own confirm step.
+Read-only by design: there is no order-placing tool — and now no order-placing
+path anywhere in the app to fall back on either. The copilot can read the paper
+book; nothing can change it.
 """
 from __future__ import annotations
 

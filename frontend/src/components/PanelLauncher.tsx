@@ -69,8 +69,7 @@ const CATEGORIES: Category[] = [
   },
   {
     name: "Trading", color: "#ea3943", items: [
-      { type: "portfolio", label: "Portfolio", desc: "Alpaca paper positions" },
-      { type: "trade", label: "Trade", desc: "Buy / sell / close (paper)" },
+      { type: "portfolio", label: "Portfolio", desc: "Alpaca paper book (read-only)" },
       { type: "risk", label: "Risk", desc: "Beta, VaR, drawdown" },
       { type: "alerts", label: "Alerts", desc: "Price alerts + notifications" },
     ],

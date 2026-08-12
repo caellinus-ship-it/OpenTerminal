@@ -27,9 +27,8 @@ Add any panel from the **+ Panel** menu. All panels are draggable / resizable (r
 | **Earnings Calendar** | upcoming earnings for watchlist | yfinance | `EOD` |
 | **SEC Filings** | EDGAR 10-K/10-Q/8-K/Form-4 explorer | SEC EDGAR | `LIVE` |
 | **Alerts** | price alerts + **desktop notifications** when crossed | — | `LIVE` |
-| **Portfolio** | Alpaca **paper** account, positions, P&L | Alpaca | `LIVE` |
-| **Trade · Paper** | submit/cancel **paper** orders | Alpaca | `LIVE` |
-| **★ Factor Ranker** | cross-sectional factor model (linear + GBT), walk-forward IC/decile-spread/Deflated-Sharpe, risk-managed + diversified-sleeve backtests, and a **paper-only autotrader** rebalancer | OpenTerminal | model |
+| **Portfolio** | Alpaca **paper** account, positions, P&L — read-only | Alpaca | `LIVE` |
+| **★ Factor Ranker** | cross-sectional factor model (linear + GBT), walk-forward IC/decile-spread/Deflated-Sharpe, risk-managed + diversified-sleeve backtests, and a target-book view | OpenTerminal | model |
 | **★ Model Prediction** | one stock's rank/percentile/expected-edge call from the Factor Ranker's model, plus its factor profile | OpenTerminal | model |
 | **Predictor Reality Check** | walk-forward audit of the Predictor's own past calls — honest accuracy by conviction tier, which signals helped vs misled | OpenTerminal | model |
 | **IV Surface** | implied vol across strikes × expiries, ATM term structure, 90/110 skew | yfinance + local BS | `~15m` |
@@ -50,9 +49,9 @@ model, news sentiment, and your paper portfolio — and each reply lists which o
 those it used. It is prompted to pass through the model's own caveats (IEX-only
 coverage, delayed options, the factor model's failed significance gate) rather
 than quoting flattering headline numbers, and it has **no order-placing tool** by
-design: trading stays behind the Trade panel and the autotrader's confirm step.
+design — and no order-placing path exists anywhere else in the app either.
 
-> **Disclaimer:** the Predictor, Factor Ranker, Model Prediction, and Backtester are transparent statistical tools for research, **not investment advice**. All trading — including the autotrader — defaults to the Alpaca **paper** endpoint and requires an explicit confirmation before it sends an order.
+> **Disclaimer:** the Predictor, Factor Ranker, Model Prediction, and Backtester are transparent statistical tools for research, **not investment advice**. OpenTerminal does not place trades. It reads a broker account to show you your book; it has no order-submit, cancel, or position-close path. Any trade you decide to make, you make yourself, in your broker.
 
 ## Quant research engine
 
@@ -64,7 +63,6 @@ Beyond the single-asset Predictor, `backend/app/providers/{universe,xsection,mod
 - **`sleeves.py`** — blends four low-correlation return streams (long equity, market-neutral long-short, defensive, cross-asset trend) into one diversified book.
 - **`validation.py`** — Deflated Sharpe Ratio / probability-of-backtest-overfitting checks, so every backtest reports whether its edge survives multiple-testing adjustment instead of just showing the flattering number.
 - **`audit.py`** — iterates the Predictor against its own walk-forward history: which signals helped vs misled, and the honest accuracy at each conviction tier.
-- **`autotrader.py`** — a **paper-only** rebalancer that holds the model's top-N picks with a 3% portfolio drawdown stop. `rebalance(dry_run=True)` (the default) only plans; sending real paper orders requires `dry_run=false` **and** an explicit confirm in the Factor Ranker panel's "Execute" button, which stays disabled until a fresh plan exists.
 
 Every backtest/ranking response carries an honest disclaimer field (edge size, Deflated Sharpe significance, survivorship-bias caveat) — surface it in the UI rather than trusting the headline Sharpe alone.
 

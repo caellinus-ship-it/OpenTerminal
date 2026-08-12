@@ -5,7 +5,7 @@ import type { Layout } from "react-grid-layout";
 export type PanelType =
   | "watchlist" | "chart" | "overview" | "crypto"
   | "yieldcurve" | "news" | "portfolio"
-  | "fundamentals" | "forex" | "options" | "filings" | "macro" | "trade"
+  | "fundamentals" | "forex" | "options" | "filings" | "macro"
   | "cryptochart" | "alerts" | "screener" | "backtest" | "predictor" | "audit" | "ranker" | "predict2" | "calendar"
   | "risk" | "sectors" | "correlation" | "compare" | "seasonality" | "maxpain" | "ivsurface" | "gex" | "bookdiff" | "volregime"
   | "earningsmove"
@@ -68,7 +68,7 @@ export const PANEL_TITLES: Record<PanelType, string> = {
   crypto: "Crypto · LIVE", yieldcurve: "US Yield Curve", news: "News",
   portfolio: "Portfolio", fundamentals: "Fundamentals", forex: "Forex",
   options: "Options + Greeks", filings: "SEC Filings", macro: "Macro Dashboard",
-  trade: "Trade · Paper", cryptochart: "Crypto Chart", alerts: "Alerts",
+  cryptochart: "Crypto Chart", alerts: "Alerts",
   screener: "Screener", backtest: "Backtester", predictor: "★ Predictor",
   audit: "Predictor Reality Check", ranker: "★ Factor Ranker",
   predict2: "★ Model Prediction",
@@ -279,7 +279,7 @@ export const useStore = create<TerminalState>()(
     }),
     {
       name: "openterminal-layout",
-      version: 4, // bumped: 10 numbered channels, neutral default
+      version: 5, // bumped: order entry removed, "trade" is no longer a panel type
       migrate: (persisted: any, version) => {
         if (!persisted) return persisted;
         if (version < 4) {
@@ -287,6 +287,26 @@ export const useStore = create<TerminalState>()(
           return { ...persisted, panels: DEFAULT_PANELS, layout: DEFAULT_LAYOUT,
                    panelLinks: { ...DEFAULT_LINKS }, panelSymbols: {},
                    channels: { ...DEFAULT_CHANNELS } };
+        }
+        if (version < 5) {
+          // The Trade panel is gone. Drop any saved instance — leaving it would
+          // resolve to an undefined component and blank the whole grid. The rest
+          // of the layout is preserved.
+          const dropped = new Set(
+            (persisted.panels ?? [])
+              .filter((p: any) => p?.type === "trade")
+              .map((p: any) => p.id)
+          );
+          if (dropped.size === 0) return persisted;
+          const keep = <T,>(obj: Record<string, T> = {}) =>
+            Object.fromEntries(Object.entries(obj).filter(([id]) => !dropped.has(id)));
+          return {
+            ...persisted,
+            panels: (persisted.panels ?? []).filter((p: any) => !dropped.has(p.id)),
+            layout: (persisted.layout ?? []).filter((l: any) => !dropped.has(l.i)),
+            panelLinks: keep(persisted.panelLinks),
+            panelSymbols: keep(persisted.panelSymbols),
+          };
         }
         return persisted;
       },

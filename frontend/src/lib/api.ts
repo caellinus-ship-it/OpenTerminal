@@ -198,12 +198,6 @@ export const api = {
   forexGrid: () => get<Quote[]>("/api/forex/grid"),
   optionChain: (s: string, exp?: string) => get<OptionChain>(`/api/options/chain/${s}${exp ? `?expiration=${exp}` : ""}`),
   filings: (s: string) => get<Filings>(`/api/filings/${s}`),
-  placeOrder: (body: { symbol: string; side: string; qty?: number; notional?: number; type: string; limit_price?: number }) =>
-    post<Order>("/api/portfolio/orders", body),
-  cancelOrder: (id: string) => del(`/api/portfolio/orders/${id}`),
-  closePosition: (symbol: string, percentage?: number) =>
-    del(`/api/portfolio/positions/${symbol}${percentage != null ? `?percentage=${percentage}` : ""}`),
-  closeAllPositions: () => del("/api/portfolio/positions"),
   alerts: () => get<Alert[]>("/api/alerts"),
   addAlert: (body: { symbol: string; op: string; threshold: number; asset: string; note?: string }) =>
     post<Alert>("/api/alerts", body),
@@ -220,10 +214,6 @@ export const api = {
     get<DiversifiedBacktest>(`/api/ranker/diversified?horizon=${horizon}&neutralize=${neutralize}`),
   predict2: (s: string, horizon = 42, engine = "linear", neutralize = true) =>
     get<SymbolPrediction>(`/api/predict2/${s}?horizon=${horizon}&engine=${engine}&neutralize=${neutralize}`),
-  autotraderStatus: () => get<AutotraderStatus>("/api/autotrader/status"),
-  autotraderRebalance: (horizon = 42, maxPositions = 10, dryRun = true) =>
-    post<RebalanceResult>(
-      `/api/autotrader/rebalance?horizon=${horizon}&max_positions=${maxPositions}&dry_run=${dryRun}`, {}),
   risk: () => get<RiskReport>("/api/risk"),
   sectorHeatmap: () => get<SectorHeatmap>("/api/sectors/heatmap"),
   correlation: (symbols: string[], lookback = 90) =>
@@ -433,18 +423,6 @@ export interface SymbolPrediction {
   mean_rank_ic: number; long_short_sharpe: number;
   deflated_sharpe?: number; dsr_significant?: boolean;
   disclaimer: string; error?: string;
-}
-export interface AutotraderStatus {
-  paper_available: boolean; equity: number; high_water: number;
-  drawdown_pct: number; in_market: boolean; dd_stop_pct: number; max_positions: number;
-  log: { ts: string; kind: string; symbol: string; side: string; notional: number;
-         reason: string; equity: number; order_id: string }[];
-}
-export interface RebalanceResult {
-  action: string; dry_run?: boolean; equity?: number; horizon?: number;
-  target?: string[]; sells?: string[]; buys?: string[]; per_name_notional?: number;
-  orders?: { symbol: string; side: string; notional?: number; order_id: string }[];
-  reason?: string; drawdown_pct?: number; note?: string; error?: string;
 }
 export interface RankerStat { cagr_pct: number; sharpe: number; max_dd_pct: number; total_x: number; }
 export interface RankerBacktest {

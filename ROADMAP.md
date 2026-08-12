@@ -53,8 +53,8 @@ ranking. Three columns that matter: positions the model would **not** hold
 percentile drift since entry.
 
 **Why it helps:** The most actionable panel on the list. It turns the model from
-something you *read* into something that audits your book, and it makes the
-autotrader's proposed rebalance legible *before* you run it.
+something you *read* into something that audits your book, and it shows you the
+gap between the two *before* you decide to act on it in your broker.
 
 **Data:** 100% in hand — `portfolio.get_positions` + `ranker.model_ranking`.
 
