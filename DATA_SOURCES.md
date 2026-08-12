@@ -11,7 +11,7 @@ Per-asset map of the **free** providers OpenTerminal uses, what's free, freshnes
 | Crypto (metadata) | CoinGecko | No (free tier) | Market caps, coin metadata | `~delayed` | ~10-30 calls/min (not yet wired) |
 | Macro + Rates | **FRED** (St. Louis Fed) | Yes (free) | CPI, unemployment, GDP, Fed funds, full Treasury curve | `EOD` | Free key, very generous. Get it: https://fred.stlouisfed.org/docs/api/api_key.html |
 | News | CNBC / MarketWatch / Yahoo / SEC RSS | No | Headlines, links, light ticker tagging | `LIVE-ish` | Public RSS; de-duped in-app |
-| Portfolio | **Alpaca** paper trading API | Yes — in hand | Account equity, positions, P&L | `LIVE` | Paper endpoint only by default |
+| Portfolio | **Alpaca** paper account (read-only) | Yes — in hand | Account equity, positions, P&L | `LIVE` | GET only — OpenTerminal cannot place, cancel, or close anything |
 
 ## Quant research engine
 The cross-sectional Factor Ranker / Model Prediction / Predictor Reality Check panels (see README's "Quant research engine" section) run entirely on data already listed above — a ~360-name `yf.download` bulk panel (equities, EOD) cached to disk once/day, plus the same defensive/trend ETF sets. No additional keys or providers; the model/backtest computation itself (scikit-learn, scipy) is local, not a data source.

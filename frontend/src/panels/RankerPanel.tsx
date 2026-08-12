@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createChart, ColorType, type IChartApi } from "lightweight-charts";
 import { api, type RankerRow, type RankerStat, type RankerBacktest,
-  type RiskManagedBacktest, type DiversifiedBacktest, type RebalanceResult } from "../lib/api";
+  type RiskManagedBacktest, type DiversifiedBacktest } from "../lib/api";
 import { useStore } from "../store/useStore";
 import { PanelMessage } from "../components/Panel";
 
@@ -438,84 +438,7 @@ export function RankerPanel() {
         ))}
       </div>
 
-      <AutotraderBlock horizon={horizon} />
-
       <div className="mt-2 text-[9px] leading-snug text-term-dim">⚠ {data.disclaimer}</div>
-    </div>
-  );
-}
-
-function AutotraderBlock({ horizon }: { horizon: number }) {
-  const qc = useQueryClient();
-  const { data: st } = useQuery({
-    queryKey: ["autotrader"], queryFn: api.autotraderStatus, staleTime: 30000, retry: false,
-  });
-  const [plan, setPlan] = useState<RebalanceResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const run = async (dryRun: boolean) => {
-    setBusy(true);
-    try {
-      const r = await api.autotraderRebalance(horizon, 10, dryRun);
-      setPlan(r);
-      if (!dryRun) qc.invalidateQueries({ queryKey: ["autotrader"] });
-    } catch { /* */ } finally { setBusy(false); }
-  };
-  // Execute is only live once a fresh dry-run plan exists for the CURRENT horizon, and
-  // fires a real order to Alpaca paper — so it always needs an explicit confirm on top,
-  // showing exactly what's about to be sent. Any horizon/engine change invalidates the
-  // plan (via the horizon dep below) so a stale plan can't be executed blind.
-  const canExecute = !!plan?.dry_run
-    && (plan.action !== "REBALANCE" || plan.horizon === horizon);
-  const executeWithConfirm = () => {
-    if (!plan) return;
-    const summary = [
-      plan.buys?.length ? `BUY: ${plan.buys.join(", ")}` : null,
-      plan.sells?.length ? `SELL: ${plan.sells.join(", ")}` : null,
-    ].filter(Boolean).join("\n") || "(no changes — book already matches target)";
-    const ok = window.confirm(
-      `Send this plan to the Alpaca PAPER account?\n\n${summary}\n\nThis places real paper orders (virtual money only).`
-    );
-    if (ok) run(false);
-  };
-  if (st && !st.paper_available)
-    return (
-      <div className="mt-3 rounded border border-term-border/50 bg-term-head px-2 py-1 text-[10px] text-term-dim">
-        Paper trading inactive — add Alpaca paper keys to <code>.env</code> to enable the model autotrader.
-      </div>
-    );
-  return (
-    <div className="mt-3 rounded border border-term-border/50 bg-term-head p-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-wide text-term-dim">Model autotrader · paper</span>
-        <div className="flex gap-1">
-          <button disabled={busy} onClick={() => run(true)}
-            className="rounded bg-term-accent/20 px-2 py-0.5 text-[10px] text-term-accent hover:bg-term-accent/30">
-            {busy ? "…" : "Plan (dry-run)"}
-          </button>
-          <button disabled={busy || !canExecute} onClick={executeWithConfirm}
-            title={canExecute ? "Confirm and send the planned orders" : "Run Plan (dry-run) first to preview what this would send"}
-            className="rounded bg-term-up/20 px-2 py-0.5 text-[10px] text-term-up hover:bg-term-up/30 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-term-up/20">
-            Execute
-          </button>
-        </div>
-      </div>
-      {st && (
-        <div className="mt-1 flex flex-wrap gap-3 text-[10px] text-term-dim">
-          <span>equity <span className="tnum text-term-text">${st.equity.toLocaleString()}</span></span>
-          <span>drawdown <span className={`tnum ${st.drawdown_pct > 0 ? "text-term-down" : "text-term-text"}`}>{st.drawdown_pct}%</span></span>
-          <span>{st.in_market ? <span className="text-term-up">in market</span> : <span className="text-yellow-400">in cash (DD stop)</span>}</span>
-          <span>stop {st.dd_stop_pct}%</span>
-        </div>
-      )}
-      {plan && (
-        <div className="mt-1 text-[10px] leading-snug">
-          <span className="text-term-accent">{plan.action}</span>
-          {plan.error && <span className="text-term-down"> · {plan.error}</span>}
-          {plan.buys && plan.buys.length > 0 && <div className="text-term-up">buy: {plan.buys.join(", ")}</div>}
-          {plan.sells && plan.sells.length > 0 && <div className="text-term-down">sell: {plan.sells.join(", ")}</div>}
-          {plan.dry_run && <span className="text-term-dim"> (planned, not sent)</span>}
-        </div>
-      )}
     </div>
   );
 }

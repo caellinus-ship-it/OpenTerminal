@@ -22,7 +22,6 @@ import { ForexPanel } from "./panels/ForexPanel";
 import { OptionsPanel } from "./panels/OptionsPanel";
 import { FilingsPanel } from "./panels/FilingsPanel";
 import { MacroPanel } from "./panels/MacroPanel";
-import { TradePanel } from "./panels/TradePanel";
 import { CryptoChartPanel } from "./panels/CryptoChartPanel";
 import { AlertsPanel } from "./panels/AlertsPanel";
 import { ScreenerPanel } from "./panels/ScreenerPanel";
@@ -70,8 +69,8 @@ const EQUITY_SYMBOL_PANELS = new Set<PanelType>([
   "filings", "backtest", "keystats", "holders", "earnings", "earningsmove",
 ]);
 const CRYPTO_SYMBOL_PANELS = new Set<PanelType>(["cryptochart"]);
-// The unified Chart + Trade search both stocks and crypto in one list.
-const ALL_SYMBOL_PANELS = new Set<PanelType>(["chart", "trade"]);
+// The unified Chart searches both stocks and crypto in one list.
+const ALL_SYMBOL_PANELS = new Set<PanelType>(["chart"]);
 // Panels that participate in link channels (symbol panels + the watchlist source).
 const LINKABLE_PANELS = new Set<PanelType>([...EQUITY_SYMBOL_PANELS, ...ALL_SYMBOL_PANELS, "watchlist"]);
 
@@ -88,7 +87,6 @@ const PANEL_COMPONENTS: Record<PanelType, (props: { panelId?: string }) => JSX.E
   options: OptionsPanel,
   filings: FilingsPanel,
   macro: MacroPanel,
-  trade: TradePanel,
   cryptochart: CryptoChartPanel,
   alerts: AlertsPanel,
   screener: ScreenerPanel,

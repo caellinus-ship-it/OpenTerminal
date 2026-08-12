@@ -9,8 +9,9 @@ Three reads:
   • model longs you don't own — its top picks missing from your book
   • agreement rate — how much of your capital the model would actually hold
 
-Read-only: it reports disagreement, it never places an order. Sizing and
-execution stay behind the Trade panel and the autotrader's confirm step.
+Read-only: it reports disagreement, it never places an order. OpenTerminal has
+no execution path at all — sizing and execution are the user's job, in their
+broker.
 
 NOT included: drift in a position's model percentile since you entered it.
 Alpaca's positions payload carries no entry timestamp, so that would mean
